@@ -1,0 +1,26 @@
+/* 红韵留声 (crimson-vinyl) 专属轻量化点缀样式（纯绯红金边点缀，零布局重排） */
+
+html[data-dtk-id="crimson-vinyl"] :is(a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], .inline-pill[data-uri^="file:"]) {
+  background-color: var(--atk-code-inline) !important;
+  border-color: rgba(236, 65, 65, 0.28) !important;
+  color: var(--atk-accent-link) !important;
+}
+
+html[data-dtk-id="crimson-vinyl"] :is(a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], .inline-pill[data-uri^="file:"]):hover {
+  background-color: var(--atk-accent-soft) !important;
+  border-color: rgba(236, 65, 65, 0.48) !important;
+}
+
+/* 绯红金边 Markdown 引用块 */
+html[data-dtk-id="crimson-vinyl"] :is([data-markdown-root], .prose, .markdown, [class$="_markdown"], [class*="_markdown "], [class*="_markdown_"]) blockquote {
+  border-left: 3px solid #EC4141 !important;
+  background-color: rgba(236, 65, 65, 0.045) !important;
+  color: var(--atk-text2) !important;
+  border-radius: 0 8px 8px 0 !important;
+}
+
+/* 代码块顶沿绯红高光条（使用 inset box-shadow 避免切换会话时产生高度重排） */
+html[data-dtk-id="crimson-vinyl"] [data-dtk-track-hdr="1"] {
+  box-shadow: inset 0 2px 0 rgba(236, 65, 65, 0.42) !important;
+  background-color: var(--atk-code-banner) !important;
+}

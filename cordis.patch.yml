@@ -1,0 +1,8 @@
+# dsh-theme-kit 声明式补丁（兼容 DeepSeek Harness 0.2.2-rc.1+）
+# 挂载 5 套旗舰可扩展主题 + 全屏氛围飘落 + Q 版巡游小队 + 随主题换色 Token 统计插件。
+# 启停：在 DSH「设置 → 插件」页面开关本插件，关闭后即可恢复官方原版界面。
+
+- insert:
+    - id: dsh-theme-kit
+      name: 'dsh-theme-kit'
+      config: {}

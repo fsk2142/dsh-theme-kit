@@ -1,0 +1,103 @@
+{
+  "name": "dsh-theme-kit",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DeepSeek Harness 轻量可扩展主题框架（内置 5 套旗舰主题 + 全屏氛围飘落 + 输入框顶边 Q 版巡游与边角纹理 + 全界面自动换色 Token 统计看板与实时遥测胶囊，适配 Windows 11 与 DSH 0.2.2-rc.1+）",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-theme",
+    "theme-kit",
+    "cordis",
+    "theme",
+    "token-stats",
+    "windows"
+  ],
+  "author": "fsk2142",
+  "license": "MIT",
+  "homepage": "https://github.com/fsk2142/dsh-theme-kit#readme",
+  "bugs": {
+    "url": "https://github.com/fsk2142/dsh-theme-kit/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fsk2142/dsh-theme-kit.git"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./icon": "./icon.svg"
+  },
+  "engines": {
+    "node": ">=20.9.0",
+    "dsh": ">=0.2.2-rc.1 || >=0.2.2-0 || >=0.2.3-0 || >=0.2.4-0 || >=0.3.0-0 || >=1.0.0-0"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": ">=4.0.0-alpha.0",
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
+  "dsh": {
+    "compatibility": {
+      "dsh": ">=0.2.2-rc.1 || >=0.2.2-0 || >=0.2.3-0 || >=0.2.4-0 || >=0.3.0-0 || >=1.0.0-0",
+      "dshReleases": {
+        "0.2.2-rc.1": "compatible",
+        "0.2.2-rc.2": "compatible",
+        "0.2.2-rc.3": "compatible",
+        "0.2.2-rc.4": "compatible",
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.1": "compatible",
+        "0.2.3-alpha.2": "compatible",
+        "0.2.3-alpha.3": "compatible",
+        "0.3.0-rc.2": "compatible"
+      }
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ],
+      "immediately": true
+    },
+    "icon": "./icon.svg"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "locale/en.json",
+    "locale/zh.json",
+    "LICENSE",
+    "icon.svg"
+  ],
+  "scripts": {
+    "build": "node ./scripts/build.mjs",
+    "test": "node ./scripts/build.mjs && node ./tests/verify.mjs"
+  },
+  "icon": "./icon.svg",
+  "publishConfig": {
+    "access": "public"
+  }
+}
