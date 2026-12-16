@@ -10,6 +10,13 @@
 
 var dtkRuntimeConfig = Object.assign({}, DEFAULT_CONFIG);
 var dtkActiveThemeId = 'crimson-vinyl';
+var dtkActiveAmbientThemeId = 'crimson-vinyl';
+var dtkActiveStageDecorThemeId = 'crimson-vinyl';
+var dtkActiveIconThemeId = 'crimson-vinyl';
+var dtkLastAppliedPaletteDepth = null;
+var dtkLastAppliedAmbientId = null;
+var dtkLastAppliedStageDecorId = null;
+var dtkLastAppliedIconId = null;
 var dtkResolvedMode = 'light';
 var dtkThemeCtx = null;
 var dtkSyncingTheme = false;
@@ -39,6 +46,11 @@ function resetDtkSyncCache() {
 	dtkLastAppliedThemeId = null;
 	dtkLastAppliedMode = null;
 	dtkLastAppliedAppearance = null;
+	dtkLastAppliedContrast = null;
+	if (typeof dtkLastAppliedPaletteDepth !== 'undefined') dtkLastAppliedPaletteDepth = null;
+	if (typeof dtkLastAppliedAmbientId !== 'undefined') dtkLastAppliedAmbientId = null;
+	if (typeof dtkLastAppliedStageDecorId !== 'undefined') dtkLastAppliedStageDecorId = null;
+	if (typeof dtkLastAppliedIconId !== 'undefined') dtkLastAppliedIconId = null;
 	dtkLastAppliedFlagsSig = null;
 	dtkLastAppliedDecorSig = null;
 	dtkLastWatchedAppearance = null;
@@ -46,7 +58,10 @@ function resetDtkSyncCache() {
 	dtkLastStreamingAttr = null;
 	dtkObservedSessionId = '';
 	dtkObservedSessionReady = false;
+	dtkLastWorkspacePresent = null;
+	if (typeof clearDtkCssCache === 'function') clearDtkCssCache();
 }
+var dtkLastWorkspacePresent = null;
 
 function computeShouldHideOfficialCtx(cfg) {
 	if (!cfg) return true;
@@ -508,7 +523,10 @@ function detectHostPolarity(appearance) {
     const gradH = 14;
     const dotScale = (lowSpec ? 0.55 : 1) * Math.min(2.2, Math.max(0.7, W / 740));
 
-    if (themeId === 'snow-sled') {
+    if (themeId === 'native') {
+      // 原生主题保持会话框上沿绝对干净，不绘制波浪
+      return;
+    } else if (themeId === 'snow-sled') {
       // 平缓三层淡冰蓝松软雪坡（贴合顶边圆角、无大波浪、无蓝点）
       const drawSnowLayer = (amp, baseH, freq, phase, topCol, botCol, shadowBlur = 0) => {
         ctx.save();
@@ -1067,7 +1085,55 @@ const drawComposerCornerCanvas = (canvas, W, H, themeId, polarity, lowSpec) => {
       if (x1 > x0 && y1 > y0) ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
     };
 
-    if (themeId === 'snow-sled') {
+    if (themeId === 'native') {
+      drawCornerGlow(W, 0, 150, d ? '92,124,250' : '30,58,138', d ? 0.20 : 0.14);
+      drawCornerGlow(0, H, 92, d ? '92,124,250' : '30,64,175', d ? 0.14 : 0.11);
+      const rngCoral = cdMkRng(20261216);
+      const drawCoralBranch = (x, y, ang, len, depth) => {
+        if (depth <= 0 || len < 2.2) return;
+        const bend = (rngCoral() - 0.5) * 0.28;
+        const mx = x + Math.cos(ang + bend * 0.5) * len * 0.52;
+        const my = y + Math.sin(ang + bend * 0.5) * len * 0.52;
+        const ex = x + Math.cos(ang + bend) * len;
+        const ey = y + Math.sin(ang + bend) * len;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(mx, my, ex, ey);
+        ctx.lineWidth = Math.max(0.55, depth * 0.5);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+        if (depth === 1 && rngCoral() < 0.6) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(ex, ey, 1.15, 0, Math.PI * 2);
+          ctx.fillStyle = d ? 'rgba(224,242,254,0.65)' : 'rgba(147,197,253,0.82)';
+          ctx.fill();
+          ctx.restore();
+        }
+        const sp = 0.36 + rngCoral() * 0.24;
+        drawCoralBranch(ex, ey, ang + bend - sp, len * 0.69, depth - 1);
+        drawCoralBranch(ex, ey, ang + bend + sp * 0.92, len * 0.67, depth - 1);
+      };
+      ctx.save();
+      const cg = ctx.createLinearGradient(W - 120, 0, W, 80);
+      cg.addColorStop(0, d ? '#91A7FF' : '#3B5BDB');
+      cg.addColorStop(0.55, d ? '#5C7CFA' : '#1E40AF');
+      cg.addColorStop(1, d ? '#4263EB' : '#172554');
+      ctx.strokeStyle = cg;
+      ctx.globalAlpha = d ? 0.30 : 0.32;
+      drawCoralBranch(W - 104, -1, Math.PI * 0.56, 10.0, 3);
+      drawCoralBranch(W - 72,  -1, Math.PI * 0.60, 13.0, 3);
+      drawCoralBranch(W - 40,  -1, Math.PI * 0.66, 15.0, 4);
+      drawCoralBranch(W - 10,   3, Math.PI * 0.78, 16.5, 4);
+      drawCoralBranch(W + 1, Math.min(24, H * 0.26), Math.PI * 0.88, 14.0, 3);
+      drawCoralBranch(W + 1, Math.min(48, H * 0.52), Math.PI * 0.96, 12.0, 3);
+      drawCoralBranch(W + 1, Math.min(72, H * 0.76), Math.PI * 1.04, 9.5, 2);
+      ctx.globalAlpha = d ? 0.26 : 0.28;
+      drawCoralBranch(-1, H - 10, -Math.PI * 0.14, 11.5, 3);
+      drawCoralBranch(14, H + 1,  -Math.PI * 0.38, 10.0, 3);
+      ctx.restore();
+      cdDrawStippleCorners(ctx, W, H, 518, Math.round(95 * dotScale), d ? '#748FFC' : '#1E3A8A', d ? '#BAC8FF' : '#3B5BDB', d);
+    } else if (themeId === 'snow-sled') {
       drawCornerGlow(W, 0, 148, d ? '124,181,249' : '157,199,245', d ? 0.28 : 0.36);
       drawCornerGlow(0, H, 92, d ? '124,181,249' : '157,199,245', d ? 0.22 : 0.28);
       ctx.save();
@@ -1193,7 +1259,7 @@ function ensureDtkDecorResizeObserver() {
 			dtkDecorResizeTimer = 0;
 			if (dtkDecorDisposed || (typeof document !== 'undefined' && document.hidden)) return;
 			try {
-				var th = getDtkThemeById(dtkActiveThemeId);
+				var th = getDtkThemeMetaById(dtkActiveStageDecorThemeId);
 				syncDtkComposerDecor(th, dtkResolvedMode, dtkRuntimeConfig);
 			} catch (_) {}
 		}, 65);
@@ -1344,7 +1410,7 @@ function syncDtkComposerDecor(theme, polarity, cfg, prequeriedCards) {
 			dtkDecorFallbackRetries += 1;
 			dtkDecorFallbackTimer = setTimeout(function () {
 				dtkDecorFallbackTimer = 0;
-				if (!dtkDecorDisposed) syncDtkComposerDecor(getDtkThemeById(dtkActiveThemeId), dtkResolvedMode, dtkRuntimeConfig);
+				if (!dtkDecorDisposed) syncDtkComposerDecor(getDtkThemeMetaById(dtkActiveStageDecorThemeId), dtkResolvedMode, dtkRuntimeConfig);
 			}, 300);
 		}
 	} catch (_) {}
@@ -1415,7 +1481,14 @@ function syncThemeAndFeatures(cfgPatch) {
 		var cfg = dtkRuntimeConfig;
 		var theme = getDtkThemeById(cfg.themeId);
 		var themeId = theme ? theme.id : 'native';
+		var paletteDepth = normalizeDtkPaletteDepth(cfg.paletteDepth);
+		var resolvedAmbientId = resolveDtkSlotThemeId(cfg.ambientTheme, themeId);
+		var resolvedStageDecorId = resolveDtkSlotThemeId(cfg.stageDecorTheme, themeId);
+		var resolvedIconId = resolveDtkSlotThemeId(cfg.iconTheme, themeId);
 		dtkActiveThemeId = themeId;
+		dtkActiveAmbientThemeId = resolvedAmbientId;
+		dtkActiveStageDecorThemeId = resolvedStageDecorId;
+		dtkActiveIconThemeId = resolvedIconId;
 		dtkSoundEnabled = Boolean(cfg.soundEnabled);
 
 		var ap = (cfg.appearance === 'light' || cfg.appearance === 'dark') ? cfg.appearance : 'auto';
@@ -1441,52 +1514,64 @@ function syncThemeAndFeatures(cfgPatch) {
 			typeof cfg.ambientDensity === 'number' ? cfg.ambientDensity : 2.5,
 			typeof cfg.ambientScale === 'number' ? cfg.ambientScale : 2.5,
 			typeof cfg.ambientSpeed === 'number' ? cfg.ambientSpeed : 1.0,
-			typeof cfg.ambientOpacity === 'number' ? cfg.ambientOpacity : 0.6
+			typeof cfg.ambientOpacity === 'number' ? cfg.ambientOpacity : 0.6,
+			resolvedAmbientId,
+			resolvedStageDecorId,
+			resolvedIconId
 		].join('|');
-		var decorSig = themeId + '|' + resolved + '|' + (cfg.composerDecor !== false ? 1 : 0) + '|' + (cfg.composerTopArt !== false ? 1 : 0) + '|' + (cfg.composerCornerArt !== false ? 1 : 0) + '|' + (cfg.lowSpecMode ? 1 : 0);
+		var decorSig = resolvedStageDecorId + '|' + resolved + '|' + (cfg.composerDecor !== false ? 1 : 0) + '|' + (cfg.composerTopArt !== false ? 1 : 0) + '|' + (cfg.composerCornerArt !== false ? 1 : 0) + '|' + (cfg.lowSpecMode ? 1 : 0);
 
 		var themeChanged = dtkLastAppliedThemeId !== themeId;
+		var depthChanged = dtkLastAppliedPaletteDepth !== paletteDepth;
+		var ambientChanged = dtkLastAppliedAmbientId !== resolvedAmbientId;
+		var stageDecorChanged = dtkLastAppliedStageDecorId !== resolvedStageDecorId;
+		var iconChanged = dtkLastAppliedIconId !== resolvedIconId;
 		var modeChanged = dtkLastAppliedMode !== resolved;
 		var apChanged = dtkLastAppliedAppearance !== ap;
 		var contrastChanged = dtkLastAppliedContrast !== contrast;
 		var flagsChanged = dtkLastAppliedFlagsSig !== flagsSig;
 		var decorChanged = dtkLastAppliedDecorSig !== decorSig;
 
-		if (!themeChanged && !modeChanged && !apChanged && !contrastChanged && !flagsChanged && !decorChanged) {
+		if (!themeChanged && !depthChanged && !ambientChanged && !stageDecorChanged && !iconChanged && !modeChanged && !apChanged && !contrastChanged && !flagsChanged && !decorChanged) {
 			return;
 		}
 
-		if ((themeChanged || modeChanged || apChanged || contrastChanged || flagsChanged) && typeof document !== 'undefined' && document.documentElement) {
+		if ((themeChanged || depthChanged || ambientChanged || stageDecorChanged || iconChanged || modeChanged || apChanged || contrastChanged || flagsChanged) && typeof document !== 'undefined' && document.documentElement) {
 			var root = document.documentElement;
 			root.setAttribute('data-dtk-id', themeId);
 			root.setAttribute('data-dtk-mode', resolved);
 			root.setAttribute('data-dtk-contrast', contrast);
+			root.setAttribute('data-dtk-ambient-theme', resolvedAmbientId);
+			root.setAttribute('data-dtk-stage-theme', resolvedStageDecorId);
+			root.setAttribute('data-dtk-icon-theme', resolvedIconId);
+			root.setAttribute('data-dtk-has-icon-theme', resolvedIconId !== 'none' ? '1' : '0');
 			if (contrast === 'strong') root.setAttribute('data-atk-contrast', 'strong');
 			else root.removeAttribute('data-atk-contrast');
-			if (theme && (ap === 'light' || ap === 'dark')) root.setAttribute('data-dtk-theme', ap);
+			if (ap === 'light' || ap === 'dark') root.setAttribute('data-dtk-theme', ap);
 			else root.removeAttribute('data-dtk-theme');
-			root.setAttribute('data-dtk-ambient-fx', cfg.ambientFx !== false ? '1' : '0');
-			root.setAttribute('data-dtk-eq-dock', cfg.eqDock !== false ? '1' : '0');
+			root.setAttribute('data-dtk-ambient-fx', (cfg.ambientFx !== false && resolvedAmbientId !== 'none') ? '1' : '0');
+			root.setAttribute('data-dtk-eq-dock', (cfg.eqDock !== false && resolvedStageDecorId !== 'none') ? '1' : '0');
 			root.setAttribute('data-dtk-stage-actors', cfg.stageActors !== false ? '1' : '0');
 			root.setAttribute('data-dtk-stage-weather', cfg.stageWeather !== false ? '1' : '0');
-			root.setAttribute('data-dtk-composer-decor', cfg.composerDecor !== false ? '1' : '0');
-			root.setAttribute('data-dtk-composer-top-art', (cfg.composerDecor !== false && cfg.composerTopArt !== false) ? '1' : '0');
-			root.setAttribute('data-dtk-composer-corner-art', (cfg.composerDecor !== false && cfg.composerCornerArt !== false) ? '1' : '0');
-			root.setAttribute('data-dtk-sidebar-eq', cfg.sidebarEq !== false ? '1' : '0');
+			root.setAttribute('data-dtk-composer-decor', (cfg.composerDecor !== false && resolvedStageDecorId !== 'none') ? '1' : '0');
+			root.setAttribute('data-dtk-composer-top-art', (cfg.composerDecor !== false && cfg.composerTopArt !== false && resolvedStageDecorId !== 'none') ? '1' : '0');
+			root.setAttribute('data-dtk-composer-corner-art', (cfg.composerDecor !== false && cfg.composerCornerArt !== false && resolvedStageDecorId !== 'none') ? '1' : '0');
+			root.setAttribute('data-dtk-sidebar-eq', (cfg.sidebarEq !== false && resolvedIconId !== 'none') ? '1' : '0');
 			root.setAttribute('data-dtk-sidebar-eq-anim', (cfg.sidebarEq !== false && cfg.sidebarEqAnim !== false) ? '1' : '0');
-			root.setAttribute('data-dtk-ws-vinyl', cfg.workspaceVinyl !== false ? '1' : '0');
+			root.setAttribute('data-dtk-ws-vinyl', (cfg.workspaceVinyl !== false && resolvedIconId !== 'none') ? '1' : '0');
 			if ((themeChanged || modeChanged) && dtkLastAppliedThemeId !== null) {
 				triggerDtkSwitchingLock();
 			}
-			root.setAttribute('data-dtk-play-btn', cfg.playStopBtn !== false ? '1' : '0');
+			root.setAttribute('data-dtk-play-btn', (cfg.playStopBtn !== false && resolvedIconId !== 'none') ? '1' : '0');
 			root.setAttribute('data-dtk-play-btn-style', (cfg.playBtnStyle === 'plane' || cfg.playBtnStyle === 'vinyl') ? cfg.playBtnStyle : 'arrow');
-			root.setAttribute('data-dtk-play-btn-pulse', (cfg.playStopBtn !== false && cfg.playBtnPulse !== false) ? '1' : '0');
+			root.setAttribute('data-dtk-play-btn-pulse', (cfg.playStopBtn !== false && cfg.playBtnPulse !== false && resolvedIconId !== 'none') ? '1' : '0');
 			root.setAttribute('data-dtk-low-spec', cfg.lowSpecMode ? '1' : '0');
 		}
 
-		// 1 & 2. DSH theme.overrideTokens + Global CSS（仅主题 ID 变化时重建，且令牌表仅生成一次）
-		var paletteChanged = themeChanged || contrastChanged;
-		var themeTokens = paletteChanged ? (theme ? themeJsonToDshTokens(theme, contrast) : {}) : null;
+		// 1 & 2. DSH theme.overrideTokens + Global CSS
+		var paletteChanged = themeChanged || contrastChanged || depthChanged;
+		var styleNeedsRebuild = paletteChanged || iconChanged || ambientChanged || stageDecorChanged;
+		var themeTokens = styleNeedsRebuild ? (theme ? themeJsonToDshTokens(theme, contrast, paletteDepth) : {}) : null;
 		if (paletteChanged && dtkThemeCtx && dtkThemeCtx.theme && typeof dtkThemeCtx.theme.overrideTokens === 'function') {
 			if (dtkTokenDisposer) {
 				try { dtkTokenDisposer(); } catch (_) {}
@@ -1498,38 +1583,61 @@ function syncThemeAndFeatures(cfgPatch) {
 				} catch (_) {}
 			}
 		}
-		if (paletteChanged && dtkStyleTag) {
-			var extrasCss = (theme && typeof DTK_EXTRAS_CSS_MAP === 'object') ? DTK_EXTRAS_CSS_MAP[theme.id] : '';
-			dtkStyleTag.textContent = buildDtkSharedCss(theme, themeTokens, extrasCss, contrast);
+		if (styleNeedsRebuild && dtkStyleTag) {
+			var extrasCssParts = [];
+			if (typeof DTK_EXTRAS_CSS_MAP === 'object') {
+				if (resolvedAmbientId !== 'none' && DTK_EXTRAS_CSS_MAP[resolvedAmbientId]) extrasCssParts.push(DTK_EXTRAS_CSS_MAP[resolvedAmbientId]);
+				if (resolvedStageDecorId !== 'none' && resolvedStageDecorId !== resolvedAmbientId && DTK_EXTRAS_CSS_MAP[resolvedStageDecorId]) extrasCssParts.push(DTK_EXTRAS_CSS_MAP[resolvedStageDecorId]);
+			}
+			dtkStyleTag.textContent = buildDtkSharedCss(theme, themeTokens, extrasCssParts.join('\n'), contrast, paletteDepth, resolvedIconId);
 		}
 
-		// 3. Extras (Canvas ambient particles + Q-version parade)
+		// 3. Extras (Canvas ambient particles + composer top stage — supports independent mix-and-match + native whale)
 		if ((!dtkExtrasRegistered || (typeof window !== 'undefined' && !window.__ATK_EXTRAS_REGISTRY__)) && typeof dtkRegisterBuiltinExtras === 'function') {
 			dtkRegisterBuiltinExtras();
 			dtkExtrasRegistered = true;
 		}
-		if (dtkActiveExtrasId !== themeId) {
+		if (typeof window !== 'undefined' && window.__ATK_EXTRAS_REGISTRY__ && !window.__ATK_EXTRAS_REGISTRY__.native && window.__ATK_AMBIENT_ENGINE__ && typeof window.__ATK_AMBIENT_ENGINE__.createNativeWhaleExtras === 'function') {
+			window.__ATK_EXTRAS_REGISTRY__.native = window.__ATK_AMBIENT_ENGINE__.createNativeWhaleExtras;
+		}
+		var extrasPairKey = resolvedAmbientId + '|' + resolvedStageDecorId;
+		if (dtkActiveExtrasId !== extrasPairKey) {
 			if (dtkActiveExtrasDispose) {
 				try { dtkActiveExtrasDispose(); } catch (_) {}
 				dtkActiveExtrasDispose = null;
 			}
-			dtkActiveExtrasId = themeId;
+			dtkActiveExtrasId = extrasPairKey;
 			var reg = typeof window !== 'undefined' ? window.__ATK_EXTRAS_REGISTRY__ : null;
-			if (theme && reg && typeof reg[theme.id] === 'function') {
+			var eng = typeof window !== 'undefined' ? window.__ATK_AMBIENT_ENGINE__ : null;
+			var ambFn = (resolvedAmbientId !== 'none' && reg && typeof reg[resolvedAmbientId] === 'function') ? reg[resolvedAmbientId] : null;
+			var stgFn = (resolvedStageDecorId !== 'none' && reg && typeof reg[resolvedStageDecorId] === 'function') ? reg[resolvedStageDecorId] : null;
+			if ((ambFn || stgFn) && eng && typeof eng.mountPair === 'function') {
 				try {
-					dtkActiveExtrasDispose = reg[theme.id](makeDtkAmbientApi());
+					dtkActiveExtrasDispose = eng.mountPair(makeDtkAmbientApi(), ambFn, stgFn);
 				} catch (_) {}
 			}
 		} else if ((modeChanged || flagsChanged) && typeof window !== 'undefined' && typeof window.__ATK_EXTRAS_REFRESH__ === 'function') {
 			try { window.__ATK_EXTRAS_REFRESH__({ __fromApplyAll: true }); } catch (_) {}
 		}
 
-		// 4. Composer arc & corner decor
+		// 4. Composer arc & corner decor (follows stageDecorTheme)
 		if (decorChanged) {
-			syncDtkComposerDecor(theme, resolved, cfg);
+			syncDtkComposerDecor(getDtkThemeMetaById(resolvedStageDecorId), resolved, cfg);
+		}
+
+		// 4.2 Refresh existing sidebar running icons when iconTheme changes
+		if (iconChanged && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+			try {
+				var runRows = document.querySelectorAll('[data-dtk-now-playing="1"]');
+				for (var ri = 0; ri < runRows.length; ri++) syncRunningIconOnRow(runRows[ri], true);
+			} catch (_) {}
 		}
 
 		dtkLastAppliedThemeId = themeId;
+		dtkLastAppliedPaletteDepth = paletteDepth;
+		dtkLastAppliedAmbientId = resolvedAmbientId;
+		dtkLastAppliedStageDecorId = resolvedStageDecorId;
+		dtkLastAppliedIconId = resolvedIconId;
 		dtkLastAppliedMode = resolved;
 		dtkLastAppliedAppearance = ap;
 		dtkLastAppliedContrast = contrast;
@@ -1537,13 +1645,13 @@ function syncThemeAndFeatures(cfgPatch) {
 		dtkLastAppliedDecorSig = decorSig;
 
 		// 4.5 同步 MutationObserver 监听模式
-		if (themeChanged && typeof dtkSyncCopyHookState === 'function') {
+		if ((themeChanged || iconChanged || stageDecorChanged) && typeof dtkSyncCopyHookState === 'function') {
 			try { dtkSyncCopyHookState(); } catch (_) {}
 		}
 
-		// 5. Notify React subscribers（仅主题或极性变化时派发）
-		if ((themeChanged || modeChanged || contrastChanged) && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
-			window.dispatchEvent(new CustomEvent('dtk-theme-changed', { detail: { themeId: themeId, mode: resolved, contrast: contrast } }));
+		// 5. Notify React subscribers
+		if ((themeChanged || depthChanged || iconChanged || modeChanged || contrastChanged) && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+			window.dispatchEvent(new CustomEvent('dtk-theme-changed', { detail: { themeId: themeId, iconThemeId: resolvedIconId, mode: resolved, contrast: contrast, paletteDepth: paletteDepth } }));
 		}
 	} catch (_) {
 	} finally {
@@ -1633,7 +1741,7 @@ function syncRunningIconOnRow(row, active) {
 			if (existing) existing.remove();
 			return;
 		}
-		var theme = getDtkThemeById(dtkActiveThemeId);
+		var theme = getDtkThemeMetaById(dtkActiveIconThemeId);
 		var svg = theme && (theme.runningIconSvg || theme.iconSvg);
 		if (active && theme) {
 			if (row.getAttribute('data-dtk-now-playing') !== '1') row.setAttribute('data-dtk-now-playing', '1');
@@ -1743,6 +1851,15 @@ function scanDtkDomEnhancements(dirtyMask, contentRoots) {
 		var wantContent = (mask & DTK_DIRTY_CONTENT) !== 0;
 
 		var cards = (wantComposer || wantSidebar) ? document.querySelectorAll('[data-composer-card]') : null;
+		if (wantComposer || mask === DTK_DIRTY_ALL) {
+			var wsNow = Boolean((cards && cards.length > 0) || (typeof document.querySelector === 'function' && document.querySelector('[data-testid="conversation-view"]')));
+			if (wsNow !== dtkLastWorkspacePresent) {
+				dtkLastWorkspacePresent = wsNow;
+				if (typeof window !== 'undefined' && typeof window.__ATK_EXTRAS_REFRESH__ === 'function') {
+					try { window.__ATK_EXTRAS_REFRESH__({ workspaceVisibleChanged: true, __fromApplyAll: true }); } catch (_) {}
+				}
+			}
+		}
 
 		// 1) 标记官方自带的统计胶囊：DSH 0.3 官方节点带稳定的 data-composer-stat（activity / usage），
 		// 直接标记该锚点；同时保留下方启发式作为旧版本/异常结构兜底。
@@ -1862,7 +1979,7 @@ function scanDtkDomEnhancements(dirtyMask, contentRoots) {
 
 		// 4) 同步输入框顶边弧线装饰（复用已查询的 cards）
 		if (wantComposer) {
-			var theme = getDtkThemeById(dtkActiveThemeId);
+			var theme = getDtkThemeMetaById(dtkActiveStageDecorThemeId);
 			syncDtkComposerDecor(theme, dtkResolvedMode, dtkRuntimeConfig, cards);
 		}
 

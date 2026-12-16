@@ -29,9 +29,9 @@ writeFileSync(staleTmpFile, '{"broken":true}', 'utf8');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 const readme = readFileSync(join(root, 'README.md'), 'utf8');
 
-// 基础与约束检查：禁止擅自修改 version
+// 基础与约束检查：版本号必须与本次发布 tag 对齐
 assert.equal(pkg.name, 'dsh-theme-kit');
-assert.equal(pkg.version, '1.0.0', 'package.json version 应为 1.0.0');
+assert.equal(pkg.version, '1.1.0', 'package.json version 应为 1.1.0');
 assert.ok(existsSync(join(root, 'lib/index.js')));
 assert.ok(existsSync(join(root, 'lib/client.js')));
 assert.ok(existsSync(join(root, 'icon.svg')), '应包含插件图标 icon.svg');
@@ -1386,7 +1386,7 @@ assert.ok(!existsSync(join(root, 'dsh-theme-music-rhythm-0.1.16.tgz')), '根目�
 	assert.ok(clientCode.includes('StatsBarsSvg') && clientCode.includes('LayersModelSvg'), '统计看板应使用中性柱状图与模型层级图标（已移除旧黑胶/耳机/音浪图标）');
 	assert.ok(clientCode.includes('生成用量报告卡'), 'v0.1.15: 必须包含一键生成用量报告卡按钮');
 	assert.ok(clientCode.includes('24 小时用量分布'), 'v0.1.15: 必须包含 24 小时用量分布卡片');
-	assert.ok(clientCode.includes('暗夜模式'), 'v0.1.15: 插件设置必须包含暗夜模式选项');
+	assert.ok(clientCode.includes('亮色') && clientCode.includes('暗色'), 'v0.1.15: 插件设置必须包含亮色与暗色选项');
 	assert.ok(clientCode.includes('完成提示音'), 'v0.1.15: 插件设置必须包含完成提示音开关');
 	// v0.1.16 专项断言：深色 dual 令牌、移除 body:has、createTextNode 0ms 拦截、双源并集流式防提前消失、null apply 防御
 	assert.ok(!clientCode.includes('body:has([data-composer-card]:focus-within)'), 'v0.1.16: 不得包含全文档 body:has() 以免缩放窗口卡顿');
@@ -2599,4 +2599,416 @@ if (process.env.DTK_DST_CHILD !== '1') {
 }
 
 cleanupVerifyTemps();
+
+// v1.0.x 回归守护：native 深海主题、macOS/iOS 折叠设置卡、无星光全屏气泡与能力门控
+assert.ok(clientCode.includes('DTK_NATIVE_PALETTE_THEME'), 'native 主题必须具备完整亮/暗强制配色令牌');
+assert.ok(clientCode.includes('border-top-color: transparent !important;'), '强制模式底部胶囊必须保持顶边透明');
+assert.ok(clientCode.includes("className: 'dtk-cfg-card-hdr-btn'") && !clientCode.includes("role: 'button'"), '折叠分组卡头必须使用语义化平级 button，避免嵌套交互');
+assert.ok(clientCode.includes('el.inert = !isOpen') && clientCode.includes('visibility: hidden; transition: grid-template-rows'), '收起态分组必须设置 inert 与 visibility:hidden');
+assert.ok(clientCode.includes('inFlightPatchRef') && clientCode.includes('disabled: busy || isDis'), 'busy 期间滑块禁用且累积合并未确认 patch');
+assert.ok(clientCode.includes("window.addEventListener('dtk-theme-changed'"), '设置面板需响应系统极性实时切换');
+assert.ok(clientCode.includes('dockCapable') && clientCode.includes('ambientCapable'), 'ambient 引擎需对无舞台/无粒子槽位做能力门控');
+assert.ok(!clientCode.includes('isMote') && clientCode.includes('Math.max(72, Math.ceil(32 * cachedScale))'), '原生深蓝气泡不得包含星光且边界缓冲需覆盖底端重生范围');
+
+
+// v1.0.x 真实行为级回归测试：CSS LRU 缓存淘汰、native 全量令牌与 WCAG 按钮对比度、构建内容哈希一致
+{
+	const { createHash } = await import('node:crypto');
+	const vm = await import('node:vm');
+	const genCode = readFileSync(join(root, 'src', 'client', 'generated-themes.js'), 'utf8');
+	const teCode = readFileSync(join(root, 'src', 'client', 'theme-engine.js'), 'utf8');
+	const teSandbox = vm.createContext({
+		Object, Array, String, Number, Math, RegExp, JSON, Date, Boolean, Error,
+		encodeURIComponent, decodeURIComponent, parseInt, parseFloat, isNaN, isFinite,
+		console,
+		window: { __ATK_EXTRAS_REGISTRY__: {} },
+		document: { documentElement: { getAttribute: () => null } }
+	});
+	vm.runInContext(genCode + '\n' + teCode + '\nthis.__EXPORT__ = { DTK_THEMES, DTK_NATIVE_PALETTE_THEME, themeJsonToDshTokens, buildDtkSharedCss, clearDtkCssCache, getCache: () => ({ map: DTK_CSS_CACHE, keys: DTK_CSS_CACHE_KEYS }) };', teSandbox);
+	const te = teSandbox.__EXPORT__;
+	const crimson = te.DTK_THEMES.find((t) => t.id === 'crimson-vinyl');
+	assert.ok(crimson, '行为测试：必须能加载 crimson-vinyl 主题');
+
+	// 1) CSS 缓存真实 LRU 行为：生成 28 个内置主题变体 + native 变体，缓存必须严格受限于 24 条
+	te.clearDtkCssCache();
+	const depths = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.5];
+	for (const c of ['default', 'strong']) {
+		for (const d of depths) {
+			const toks = te.themeJsonToDshTokens(crimson, c, d);
+			const css = te.buildDtkSharedCss(crimson, toks, '', c, d, crimson.id);
+			assert.ok(css.length > 5000, '行为测试：内置主题 CSS 应非空');
+		}
+	}
+	const cacheAfter28 = te.getCache();
+	assert.equal(Object.keys(cacheAfter28.map).length, 24, '行为测试：28 个内置主题变体后 DTK_CSS_CACHE 必须淘汰至 24 条');
+	assert.equal(cacheAfter28.keys.length, 24, '行为测试：DTK_CSS_CACHE_KEYS 长度必须与缓存一致为 24');
+
+	// 验证真实 LRU 命中提权：再次访问最旧键后，再写入 1 条 native，最旧键应存活
+	const oldestKey = cacheAfter28.keys[0];
+	const [, oldC, oldD] = oldestKey.split('|');
+	const oldDNum = parseFloat(oldD);
+	te.buildDtkSharedCss(crimson, te.themeJsonToDshTokens(crimson, oldC, oldDNum), '', oldC, oldDNum, crimson.id);
+	assert.equal(te.getCache().keys[te.getCache().keys.length - 1], oldestKey, '行为测试：命中缓存后应将 key 移至 LRU 队尾');
+	te.buildDtkSharedCss(null, null, '', 'strong', 1.5, 'native');
+	assert.equal(Object.keys(te.getCache().map).length, 24, '行为测试：追加 native 后缓存总数仍不得超过 24');
+	assert.ok(Object.prototype.hasOwnProperty.call(te.getCache().map, oldestKey), '行为测试：刚命中的旧键不应被新条目淘汰');
+	te.clearDtkCssCache();
+	assert.equal(Object.keys(te.getCache().map).length, 0, '行为测试：clearDtkCssCache 必须清空 DTK_CSS_CACHE');
+	assert.equal(te.getCache().keys.length, 0, '行为测试：clearDtkCssCache 必须清空 DTK_CSS_CACHE_KEYS');
+
+	// 2) native 全量令牌有效性 & 主按钮/hover 真实 WCAG 2.1 对比度计算
+	const hexContrastWithWhite = (hex) => {
+		const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+		assert.ok(m, `行为测试：期望有效 #RRGGBB 颜色，实际收到 ${hex}`);
+		const n = parseInt(m[1], 16);
+		const ch = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+			const s = v / 255;
+			return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+		});
+		const lum = 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+		return 1.05 / (lum + 0.05);
+	};
+	for (const c of ['default', 'strong']) {
+		for (const d of [0.2, 0.5, 1.0, 1.3, 1.5]) {
+			const nt = te.themeJsonToDshTokens(te.DTK_NATIVE_PALETTE_THEME, c, d);
+			const nKeys = Object.keys(nt);
+			assert.ok(nKeys.length >= 90, `行为测试：native(${c},${d}) 令牌数应 >= 90，实际 ${nKeys.length}`);
+			for (const k of nKeys) {
+				for (const m of ['light', 'dark']) {
+					const v = nt[k][m];
+					assert.ok(typeof v === 'string' && v.length > 0 && !v.includes('NaN') && !v.includes('undefined'), `行为测试：native 令牌 ${k}.${m} 非法: ${v}`);
+				}
+			}
+		}
+		const ntBase = te.themeJsonToDshTokens(te.DTK_NATIVE_PALETTE_THEME, c, 1.0);
+		for (const m of ['light', 'dark']) {
+			const fillCr = hexContrastWithWhite(ntBase['--dsw-alias-button-primary-fill'][m]);
+			const hoverCr = hexContrastWithWhite(ntBase['--dsw-alias-button-primary-hover'][m]);
+			assert.ok(fillCr >= 3.5, `行为测试：native(${m},${c}) 主按钮填充对比度需 >= 3.5:1，实际 ${fillCr.toFixed(2)}:1`);
+			assert.ok(hoverCr >= 3.5, `行为测试：native(${m},${c}) 主按钮 hover 对比度需 >= 3.5:1，实际 ${hoverCr.toFixed(2)}:1`);
+		}
+	}
+
+	// 3) 构建三产物内容哈希幂等 + 无残留临时文件断言
+	const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+	const targets = [
+		join(root, 'src', 'client', 'generated-themes.js'),
+		join(root, 'lib', 'index.js'),
+		join(root, 'lib', 'client.js')
+	];
+	const beforeHashes = targets.map(sha256);
+	const rerun = spawnSync(process.execPath, [join(root, 'scripts', 'build.mjs')], { stdio: 'pipe' });
+	assert.equal(rerun.status, 0, '行为测试：scripts/build.mjs 二次执行必须成功');
+	const afterHashes = targets.map(sha256);
+	assert.deepEqual(afterHashes, beforeHashes, '行为测试：二次构建三产物 SHA-256 必须完全一致');
+	for (const dir of [join(root, 'src', 'client'), join(root, 'lib')]) {
+		const leftovers = readdirSync(dir).filter((f) => f.includes('.tmp.'));
+		assert.equal(leftovers.length, 0, `行为测试：${dir} 不得残留 .tmp. 临时文件`);
+	}
+}
+
+
+// v1.0.x 真实 UI/DOM 行为级测试：PluginConfigCard 键盘隔离/inert/并发合并/卸载 flush + ambient wsVisible 启停 timer
+{
+	const vm = await import('node:vm');
+
+	// --- A) PluginConfigCard 真实 React 渲染行为测试 ---
+	const hooks = [];
+	let hookIdx = 0;
+	let effectsToRun = [];
+	const effectCleanups = [];
+	const reactHarness = {
+		createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity).filter((c) => c !== null && c !== undefined && c !== false) }),
+		Fragment: Symbol.for('react.fragment'),
+		useState: (init) => {
+			const i = hookIdx++;
+			if (hooks.length <= i) hooks.push(typeof init === 'function' ? init() : init);
+			const setState = (val) => {
+				hooks[i] = typeof val === 'function' ? val(hooks[i]) : val;
+			};
+			return [hooks[i], setState];
+		},
+		useRef: (init) => {
+			const i = hookIdx++;
+			if (hooks.length <= i) hooks.push({ current: init });
+			return hooks[i];
+		},
+		useEffect: (fn, deps) => {
+			const i = hookIdx++;
+			const prev = hooks[i];
+			const changed = !prev || !deps || !prev.deps || deps.length !== prev.deps.length || deps.some((d, idx) => !Object.is(d, prev.deps[idx]));
+			if (changed) {
+				hooks[i] = { deps, fn };
+				effectsToRun.push(i);
+			}
+		},
+		useCallback: (fn) => fn,
+		useMemo: (fn) => fn()
+	};
+
+	const fetchCalls = [];
+	let loadedUi = null;
+	const uiRootAttrs = new Map([['data-dtk-mode', 'light'], ['data-dtk-id', 'native']]);
+	const uiSandbox = {
+		console, Object, Array, String, Number, Math, Date, JSON, Boolean, Error, Promise, Set, Map, RegExp,
+		AbortController,
+		setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+		requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+		CustomEvent: class { constructor(t, o) { this.type = t; this.detail = o && o.detail; } },
+		localStorage: { getItem: () => null, setItem: () => {} },
+		fetch: (url, opts) => {
+			let resolveFn;
+			const p = new Promise((r) => { resolveFn = r; });
+			const rec = { url, opts, body: opts && opts.body ? JSON.parse(opts.body) : null, resolve: resolveFn };
+			fetchCalls.push(rec);
+			return p;
+		},
+		window: {
+			__ModuleLoader__: { load: (e) => { loadedUi = e; } },
+			addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => {},
+			innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1
+		},
+		document: {
+			documentElement: {
+				getAttribute: (k) => uiRootAttrs.get(k) || null,
+				setAttribute: (k, v) => uiRootAttrs.set(k, String(v)),
+				removeAttribute: (k) => uiRootAttrs.delete(k)
+			},
+			head: { appendChild: () => {} },
+			body: { appendChild: () => {} },
+			createElement: () => ({ id: '', style: {}, dataset: {}, setAttribute: () => {}, appendChild: () => {}, remove: () => {} }),
+			querySelector: () => null, querySelectorAll: () => [],
+			addEventListener: () => {}, removeEventListener: () => {}
+		}
+	};
+	uiSandbox.globalThis = uiSandbox;
+	vm.runInNewContext(clientCode, uiSandbox);
+	const uiExp = loadedUi.factory(() => reactHarness);
+	let ConfigCardComp = null;
+	const uiDisposers = [];
+	const uiCtx = {
+		theme: { overrideTokens: () => () => {} },
+		locale: { register: () => () => {}, bind: () => (k) => k },
+		slots: {
+			inject: (_s, fn) => fn(),
+			register: (meta, comp) => { if (meta && meta.name === 'plugins.bundle.config') ConfigCardComp = comp; return () => {}; }
+		},
+		inject: (_d, cb) => cb(uiCtx),
+		effect: (fn) => { const d = fn(); if (typeof d === 'function') uiDisposers.push(d); }
+	};
+	uiExp.apply(uiCtx);
+	assert.ok(typeof ConfigCardComp === 'function', '行为测试：必须注册 PluginConfigCard 组件');
+
+	const renderCard = () => {
+		hookIdx = 0;
+		effectsToRun = [];
+		const tree = ConfigCardComp({ plugin: { id: 'dsh-theme-kit' }, t: (k) => k });
+		for (const idx of effectsToRun) {
+			const cl = hooks[idx].fn();
+			if (typeof cl === 'function') effectCleanups[idx] = cl;
+		}
+		return tree;
+	};
+	const findAll = (node, pred, out = []) => {
+		if (!node || typeof node !== 'object') return out;
+		if (pred(node)) out.push(node);
+		if (Array.isArray(node.children)) {
+			for (const ch of node.children) findAll(ch, pred, out);
+		}
+		return out;
+	};
+
+	let tree = renderCard();
+	// 初始 GET config 请求返回默认配置
+	const initGet = fetchCalls.find((c) => !c.opts || !c.opts.method || c.opts.method === 'GET');
+	if (initGet) {
+		initGet.resolve({ ok: true, json: async () => ({ themeId: 'native', appearance: 'auto', contrast: 'default', paletteDepth: 1.0, ambientFx: true, eqDock: true, composerDecor: true, sidebarEq: true, statsEnabled: true, capsuleEnabled: true }) });
+		await Promise.resolve();
+		await Promise.resolve();
+		tree = renderCard();
+	}
+
+	// 1) 验证分组卡头为平级 <button className="dtk-cfg-card-hdr-btn">，无嵌套 select/button
+	const hdrBtns = findAll(tree, (n) => n.type === 'button' && String(n.props.className || '').includes('dtk-cfg-card-hdr-btn'));
+	assert.ok(hdrBtns.length >= 5, `行为测试：应渲染至少 5 个语义化分组卡头按钮，实际 ${hdrBtns.length}`);
+	for (const hb of hdrBtns) {
+		const nestedInteractive = findAll(hb, (n) => n !== hb && (n.type === 'button' || n.type === 'select' || n.type === 'input'));
+		assert.equal(nestedInteractive.length, 0, '行为测试：分组卡头 <button> 内部不得嵌套任何交互控件');
+	}
+
+	// 2) 验证右侧操作区内 select 与开关按钮均阻止 keydown 冒泡
+	const actionBoxes = findAll(tree, (n) => String(n.props.className || '').includes('dtk-cfg-card-hdr-actions'));
+	assert.ok(actionBoxes.length >= 4, '行为测试：应存在分组右侧操作区');
+	const hdrSelects = actionBoxes.flatMap((b) => findAll(b, (n) => n.type === 'select'));
+	const hdrSwitches = actionBoxes.flatMap((b) => findAll(b, (n) => n.type === 'button' && n.props.role === 'switch'));
+	assert.ok(hdrSelects.length >= 3 && hdrSwitches.length >= 4, '行为测试：卡头操作区应包含下拉框与总开关');
+	for (const ctrl of [...hdrSelects, ...hdrSwitches]) {
+		let stopped = false;
+		assert.equal(typeof ctrl.props.onKeyDown, 'function', '行为测试：卡头内嵌控件必须绑定 onKeyDown');
+		ctrl.props.onKeyDown({ key: 'Enter', stopPropagation: () => { stopped = true; } });
+		assert.ok(stopped, '行为测试：卡头内嵌控件按 Enter 必须 stopPropagation');
+	}
+
+	// 3) 验证收起态分组体设置 aria-hidden="true" 且 ref 写入 el.inert = true，展开后变为 false
+	const bodiesBefore = findAll(tree, (n) => String(n.props.className || '').includes('dtk-cfg-body-wrap'));
+	const collapsedBodies = bodiesBefore.filter((b) => b.props['data-open'] === '0');
+	assert.ok(collapsedBodies.length >= 3, '行为测试：默认应有至少 3 个收起态分组');
+	for (const cb of collapsedBodies) {
+		assert.equal(cb.props['aria-hidden'], 'true', '行为测试：收起态分组体必须带 aria-hidden="true"');
+		const fakeDom = { inert: false };
+		assert.equal(typeof cb.props.ref, 'function', '行为测试：分组体必须绑定 ref 以同步 inert');
+		cb.props.ref(fakeDom);
+		assert.equal(fakeDom.inert, true, '行为测试：收起态分组体 ref 必须将 el.inert 设为 true');
+	}
+	// 点击第 3 个卡头（默认收起的 stage）展开，验证 inert 变为 false
+	hdrBtns[2].props.onClick();
+	tree = renderCard();
+	const bodiesAfterOpen = findAll(tree, (n) => String(n.props.className || '').includes('dtk-cfg-body-wrap'));
+	const stageBody = bodiesAfterOpen[2];
+	assert.ok(stageBody.props['data-open'] === '1', '行为测试：点击卡头后对应分组应展开');
+	const fakeStageDom = { inert: true };
+	stageBody.props.ref(fakeStageDom);
+	assert.equal(fakeStageDom.inert, false, '行为测试：展开态分组体 ref 必须将 el.inert 设为 false');
+
+	// 4) 验证慢请求期间 busy 禁用所有范围滑块 + 并发请求 abort 旧请求并累积合并 patch
+	fetchCalls.length = 0;
+	const swNow = findAll(tree, (n) => n.type === 'button' && n.props.role === 'switch');
+	assert.ok(swNow.length >= 2, '行为测试：应渲染至少 2 个开关按钮');
+	swNow[0].props.onClick({ stopPropagation: () => {} });
+	tree = renderCard();
+	const rangesWhileBusy = findAll(tree, (n) => n.type === 'input' && n.props.type === 'range');
+	assert.ok(rangesWhileBusy.length >= 1, '行为测试：面板应渲染范围滑块');
+	for (const r of rangesWhileBusy) {
+		assert.equal(r.props.disabled, true, '行为测试：busy 期间所有范围滑块必须 disabled=true');
+	}
+	assert.equal(fetchCalls.length, 1, '行为测试：首次点击开关应发起 1 次 POST');
+	const req1 = fetchCalls[0];
+	const req1Keys = Object.keys(req1.body || {});
+	assert.ok(req1Keys.length >= 1, '行为测试：首次 POST body 应包含变更字段');
+	// 在 req1 未完成时快速点击第二个开关（并发写入）
+	swNow[1].props.onClick({ stopPropagation: () => {} });
+	tree = renderCard();
+	assert.equal(fetchCalls.length, 2, '行为测试：第二次并发点击应发起新 POST');
+	const req2 = fetchCalls[1];
+	assert.equal(req1.opts.signal.aborted, true, '行为测试：新请求必须 abort 未完成的旧请求');
+	for (const k of req1Keys) {
+		assert.equal(req2.body[k], req1.body[k], `行为测试：并发新请求必须累积保留前一次未确认的 ${k} patch`);
+	}
+	assert.ok(Object.keys(req2.body || {}).length > req1Keys.length, '行为测试：并发新请求应包含本次新增字段');
+	req2.resolve({ ok: true, json: async () => Object.assign({ themeId: 'native', appearance: 'auto', contrast: 'default', paletteDepth: 1.0 }, req2.body) });
+	await new Promise((r) => setImmediate(r));
+	tree = renderCard();
+
+	// 5) 验证滑块防抖未落地时卸载组件会触发 keepalive flush
+	fetchCalls.length = 0;
+	const depthSlider = findAll(tree, (n) => n.type === 'input' && n.props.type === 'range')[0];
+	assert.ok(depthSlider, '行为测试：应存在配色深浅滑块');
+	depthSlider.props.onChange({ target: { value: '1.3' } });
+	for (const cl of effectCleanups) { if (typeof cl === 'function') cl(); }
+	const keepaliveReq = fetchCalls.find((c) => c.opts && c.opts.keepalive === true);
+	assert.ok(keepaliveReq && keepaliveReq.body && keepaliveReq.body.paletteDepth === 1.3, '行为测试：卸载时必须以 keepalive=true 刷出待发送的滑块 patch');
+	for (const d of uiDisposers) d();
+
+	// --- B) ambient.js wsVisible 1 -> 0 -> 1 立即停启 pollTimer 行为测试 ---
+	const ambCode = readFileSync(join(root, 'src', 'client', 'ambient.js'), 'utf8');
+	let hasConv = true;
+	let nextTid = 1;
+	const activeTimers = new Set();
+	const ambWin = {
+		innerWidth: 1280, innerHeight: 800, devicePixelRatio: 1,
+		addEventListener: () => {}, removeEventListener: () => {}
+	};
+	const makeFakeCanvas = () => ({
+		id: '', style: {}, dataset: {}, isConnected: true, width: 0, height: 0,
+		setAttribute: () => {}, removeAttribute: () => {},
+		getContext: () => ({ clearRect: () => {}, setTransform: () => {}, save: () => {}, restore: () => {}, beginPath: () => {}, arc: () => {}, fill: () => {}, stroke: () => {} }),
+		remove: function () { this.isConnected = false; }
+	});
+	const ambDoc = {
+		hidden: false,
+		documentElement: { getAttribute: () => 'light', setAttribute: () => {}, removeAttribute: () => {} },
+		body: { appendChild: () => {}, contains: () => true },
+		getElementById: () => null,
+		createElement: () => makeFakeCanvas(),
+		querySelector: (sel) => (hasConv && String(sel).includes('conversation-view') ? { getBoundingClientRect: () => ({ left: 260, top: 0, right: 1280, bottom: 800, width: 1020, height: 800 }), querySelectorAll: () => [] } : null),
+		querySelectorAll: (sel) => (hasConv && String(sel).includes('conversation-view') ? [{ getBoundingClientRect: () => ({ left: 260, top: 0, right: 1280, bottom: 800, width: 1020, height: 800 }), querySelectorAll: () => [] }] : []),
+		addEventListener: () => {}, removeEventListener: () => {}
+	};
+	const ambSb = vm.createContext({
+		console, Object, Array, String, Number, Math, Date, JSON, Boolean, Error, Set, Map, RegExp,
+		window: ambWin, document: ambDoc,
+		requestAnimationFrame: () => 1, cancelAnimationFrame: () => {},
+		setTimeout: () => 1, clearTimeout: () => {},
+		setInterval: () => { const id = nextTid++; activeTimers.add(id); return id; },
+		clearInterval: (id) => { activeTimers.delete(id); }
+	});
+	vm.runInContext(ambCode, ambSb);
+	const ambEngine = ambWin.__ATK_AMBIENT_ENGINE__;
+	assert.ok(ambEngine && typeof ambEngine.mount === 'function', '行为测试：ambient 引擎必须挂载 mount');
+	const disposeAmb = ambEngine.mount({
+		IS_TOP_WINDOW: true,
+		getSetting: (k) => k === 'ambientFx',
+		markNode: (n) => n,
+		getAmbientDensity: () => 1, getAmbientScale: () => 1, getAmbientSpeed: () => 1, getAmbientOpacity: () => 0.6
+	}, {
+		id: 'native',
+		baseAmbientCount: 8,
+		resetAmbient: (p, w, h) => Object.assign(p || {}, { x: w * 0.5, y: h * 0.5, _w: w, _h: h }),
+		stepAmbient: () => {},
+		drawAmbient: () => {},
+		stage: null
+	});
+	assert.equal(activeTimers.size, 1, '行为测试：聊天页 wsVisible=true 时应启动 1 个 pollTimer');
+	hasConv = false;
+	ambWin.__ATK_EXTRAS_REFRESH__({ workspaceVisibleChanged: true, __fromApplyAll: true });
+	assert.equal(activeTimers.size, 0, '行为测试：离开聊天页触发 workspaceVisibleChanged 后必须立即停止 pollTimer（无需等 10s）');
+	hasConv = true;
+	ambWin.__ATK_EXTRAS_REFRESH__({ workspaceVisibleChanged: true, __fromApplyAll: true });
+	assert.equal(activeTimers.size, 1, '行为测试：切回聊天页触发 workspaceVisibleChanged 后必须立即恢复 pollTimer');
+	disposeAmb();
+	assert.equal(activeTimers.size, 0, '行为测试：dispose 后不得残留任何 pollTimer');
+}
+
+// v1.1.0 构建压缩器边界回归：行尾开始的跨行块注释、模板字符串与行注释必须保持语法正确
+{
+	const vm = await import('node:vm');
+	const buildSrc = readFileSync(join(root, 'scripts', 'build.mjs'), 'utf8');
+	const compactStart = buildSrc.indexOf('function compactSafe(src) {');
+	const compactEnd = buildSrc.indexOf('\nfunction injectVersion', compactStart);
+	assert.ok(compactStart >= 0 && compactEnd > compactStart, '行为测试：应能从 scripts/build.mjs 提取 compactSafe');
+	const compactCtx = vm.createContext({});
+	vm.runInContext(buildSrc.slice(compactStart, compactEnd) + '\nthis.compactSafe = compactSafe;', compactCtx);
+	const compactCases = [
+		{
+			name: '行尾开始的跨行块注释',
+			input: 'foo(); /* open\ncomment line\n*/ bar();\n',
+			include: ['foo();', 'bar();']
+		},
+		{
+			name: '块注释前已经有代码且闭合同行',
+			input: 'const a = 1; /* note */ const b = 2;\n',
+			include: ['const a = 1;', 'const b = 2;']
+		},
+		{
+			name: '模板字符串中的注释文本与缩进',
+			input: 'const s = `line1\n  // not a comment\n  /* not a comment */\nline4`;\n// tail\nconst after = 3;\n',
+			include: ['  // not a comment', '  /* not a comment */', 'const after = 3;']
+		},
+		{
+			name: '行首纯块注释仍可剥离',
+			input: '/* leading block\nmore\n*/\nconst kept = 1;\n',
+			include: ['const kept = 1;'],
+			exclude: ['leading block']
+		}
+	];
+	for (const c of compactCases) {
+		const output = compactCtx.compactSafe(c.input);
+		let valid = true;
+		try { new vm.Script(output); } catch { valid = false; }
+		assert.equal(valid, true, `行为测试：compactSafe 处理「${c.name}」后仍须为有效 JS，输出: ${JSON.stringify(output)}`);
+		for (const needle of c.include || []) assert.ok(output.includes(needle), `行为测试：compactSafe(${c.name}) 应保留 ${JSON.stringify(needle)}`);
+		for (const needle of c.exclude || []) assert.ok(!output.includes(needle), `行为测试：compactSafe(${c.name}) 不应保留 ${JSON.stringify(needle)}`);
+	}
+}
+
 console.log('ALL P0/P1/P2 FIXES + HOOKS LOOP GUARD + DST SUBPROCESS CHECKS PASSED! client.js bytes:', clientCode.length);

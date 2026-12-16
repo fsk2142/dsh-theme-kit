@@ -72,24 +72,70 @@ const generatedThemesCode = [
 	'}'
 ].join('\n');
 
-function writeIfChangedAtomic(targetPath, content) {
-	if (existsSync(targetPath)) {
-		try {
-			if (readFileSync(targetPath, 'utf8') === content) return false;
-		} catch {}
+const BUILD_TMP_RE = /^(generated-themes\.js|index\.js|client\.js)(?:\.rollback)?\.tmp\.(\d+)$/;
+function isPidAlive(pid) {
+	if (!Number.isFinite(pid) || pid <= 0) return false;
+	if (pid === process.pid) return true;
+	try { process.kill(pid, 0); return true; } catch (err) { return err && err.code === 'EPERM'; }
+}
+function cleanStaleTempFiles(dirs) {
+	for (const dir of dirs) {
+		if (!existsSync(dir)) continue;
+		for (const name of readdirSync(dir)) {
+			const m = BUILD_TMP_RE.exec(name);
+			if (m && !isPidAlive(Number(m[2]))) {
+				try { unlinkSync(join(dir, name)); } catch {}
+			}
+		}
 	}
-	const tmpPath = `${targetPath}.tmp.${process.pid}`;
-	try {
-		writeFileSync(tmpPath, content, 'utf8');
-		renameSync(tmpPath, targetPath);
-	} catch (err) {
-		try { unlinkSync(tmpPath); } catch {}
-		throw err;
-	}
-	return true;
 }
 
-writeIfChangedAtomic(join(root, 'src/client/generated-themes.js'), generatedThemesCode + '\n');
+function commitOutputsTransactionally(entries) {
+	const staged = [];
+	const committed = [];
+	try {
+		for (const { targetPath, content } of entries) {
+			let prev = null;
+			if (existsSync(targetPath)) {
+				try {
+					prev = readFileSync(targetPath, 'utf8');
+					if (prev === content) continue;
+				} catch {}
+			}
+			const tmpPath = `${targetPath}.tmp.${process.pid}`;
+			const item = { targetPath, tmpPath, prev };
+			staged.push(item);
+			writeFileSync(tmpPath, content, 'utf8');
+		}
+		for (const item of staged) {
+			renameSync(item.tmpPath, item.targetPath);
+			committed.push(item);
+		}
+	} catch (err) {
+		for (const item of staged) {
+			try { if (existsSync(item.tmpPath)) unlinkSync(item.tmpPath); } catch {}
+		}
+		for (const item of committed.reverse()) {
+			const rbTmp = `${item.targetPath}.rollback.tmp.${process.pid}`;
+			try {
+				if (item.prev !== null) {
+					writeFileSync(rbTmp, item.prev, 'utf8');
+					renameSync(rbTmp, item.targetPath);
+				} else if (existsSync(item.targetPath)) {
+					unlinkSync(item.targetPath);
+				}
+			} catch {
+				try { if (existsSync(rbTmp)) unlinkSync(rbTmp); } catch {}
+			}
+		}
+		throw err;
+	}
+	return committed.length;
+}
+
+mkdirSync(join(root, 'lib'), { recursive: true });
+cleanStaleTempFiles([join(root, 'src/client'), join(root, 'lib')]);
+const generatedThemesOut = generatedThemesCode + '\n';
 
 const CLIENT_FILES = [
 	'src/client/generated-themes.js',
@@ -106,19 +152,83 @@ function compactSafe(src) {
 	const lines = src.replace(/\r\n/g, '\n').split('\n');
 	const out = [];
 	let inBlock = false;
+	let inlineBlock = false;
+	let inTemplate = false;
+	const scanTemplateToggle = (line) => {
+		let q = '';
+		for (let i = 0; i < line.length; i++) {
+			const ch = line[i];
+			const next = line[i + 1];
+			if (inTemplate) {
+				if (ch === '\\') { i++; continue; }
+				if (ch === '`') { inTemplate = false; }
+				continue;
+			}
+			if (q) {
+				if (ch === '\\') { i++; continue; }
+				if (ch === q) q = '';
+				continue;
+			}
+			if (ch === '/' && next === '/') break;
+			if (ch === '/' && next === '*') {
+				const end = line.indexOf('*/', i + 2);
+				if (end < 0) { inBlock = true; inlineBlock = true; break; }
+				i = end + 1;
+				continue;
+			}
+			if (ch === "'" || ch === '"') { q = ch; continue; }
+			if (ch === '`') { inTemplate = true; }
+		}
+	};
 	for (const raw of lines) {
+		if (inTemplate) {
+			out.push(raw);
+			scanTemplateToggle(raw);
+			continue;
+		}
 		const trimmed = raw.trim();
 		if (!trimmed) continue;
 		if (inBlock) {
-			if (trimmed.includes('*/')) inBlock = false;
+			// 注释在普通代码行尾开始（该行已经原样输出）：后续注释行与闭合的 */ 都必须保留，
+			// 否则会留下未闭合的块注释。只有以 /* 开头的注释行才整段剥离。
+			if (inlineBlock) {
+				out.push(raw);
+				const end = raw.indexOf('*/');
+				if (end >= 0) {
+					inBlock = false;
+					inlineBlock = false;
+					scanTemplateToggle(raw.slice(end + 2));
+				}
+				continue;
+			}
+			const end = trimmed.indexOf('*/');
+			if (end >= 0) {
+				inBlock = false;
+				const rest = trimmed.slice(end + 2).trim();
+				if (rest) {
+					out.push(rest);
+					scanTemplateToggle(rest);
+				}
+			}
 			continue;
 		}
 		if (trimmed.startsWith('/*')) {
-			if (!trimmed.includes('*/')) inBlock = true;
+			const end = trimmed.indexOf('*/', 2);
+			if (end < 0) {
+				inBlock = true;
+				inlineBlock = false;
+			} else {
+				const rest = trimmed.slice(end + 2).trim();
+				if (rest) {
+					out.push(rest);
+					scanTemplateToggle(rest);
+				}
+			}
 			continue;
 		}
 		if (trimmed.startsWith('//')) continue;
 		out.push(trimmed);
+		scanTemplateToggle(trimmed);
 	}
 	return out.join('\n');
 }
@@ -128,7 +238,7 @@ function injectVersion(src, version) {
 }
 
 const hostRaw = readFileSync(join(root, 'src/index.js'), 'utf8');
-const clientChunks = CLIENT_FILES.map((rel) => readFileSync(join(root, rel), 'utf8'));
+const clientChunks = CLIENT_FILES.map((rel) => rel === 'src/client/generated-themes.js' ? generatedThemesOut : readFileSync(join(root, rel), 'utf8'));
 const clientRaw = clientChunks.join('\n');
 
 const hostCompact = injectVersion(compactSafe(hostRaw), pkg.version) + '\n';
@@ -140,9 +250,11 @@ if (hostCompact.includes('__PLUGIN_VERSION__') || clientCompact.includes('__PLUG
 
 const clientBundle = `window.__ModuleLoader__.load({id:${JSON.stringify(pkg.name)},factory:(require)=>{var module={exports:{}};var exports=module.exports;Object.defineProperty(exports,Symbol.toStringTag,{value:"Module"});\n${clientCompact}\nreturn module.exports;}});\n`;
 
-mkdirSync(join(root, 'lib'), { recursive: true });
-writeIfChangedAtomic(join(root, 'lib/index.js'), hostCompact);
-writeIfChangedAtomic(join(root, 'lib/client.js'), clientBundle);
+commitOutputsTransactionally([
+	{ targetPath: join(root, 'src/client/generated-themes.js'), content: generatedThemesOut },
+	{ targetPath: join(root, 'lib/index.js'), content: hostCompact },
+	{ targetPath: join(root, 'lib/client.js'), content: clientBundle }
+]);
 
 console.log(
 	`Built ${pkg.name} v${pkg.version}: ${themes.length} themes, lib/index.js (${hostCompact.length}B), lib/client.js (${clientBundle.length}B)`

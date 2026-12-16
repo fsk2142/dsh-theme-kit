@@ -30,6 +30,14 @@ function normalizeThemeId(v) {
 	const s = LEGACY_THEME_ID_MAP[raw] || raw;
 	return ALLOWED_THEME_IDS.includes(s) ? s : 'crimson-vinyl';
 }
+const ALLOWED_MIX_SLOT_IDS = ['follow', 'none', ...ALLOWED_THEME_IDS];
+function normalizeMixSlotId(v) {
+	const raw = typeof v === 'string' ? v.trim() : '';
+	if (!raw || raw === 'follow') return 'follow';
+	if (raw === 'none') return 'none';
+	const s = LEGACY_THEME_ID_MAP[raw] || raw;
+	return ALLOWED_MIX_SLOT_IDS.includes(s) ? s : 'follow';
+}
 function normalizeRate(v, fallback, maxVal = 2.0, step = 0.25, minVal = 0.5) {
 	const n = Number(v);
 	if (!Number.isFinite(n)) return fallback;
@@ -38,6 +46,10 @@ function normalizeRate(v, fallback, maxVal = 2.0, step = 0.25, minVal = 0.5) {
 }
 const DEFAULT_CONFIG = Object.freeze({
 	themeId: 'crimson-vinyl',
+	ambientTheme: 'follow',
+	stageDecorTheme: 'follow',
+	iconTheme: 'follow',
+	paletteDepth: 1.0,
 	appearance: 'auto',
 	contrast: 'default',
 	statsEnabled: true,
@@ -1177,6 +1189,10 @@ function makeSettingsSchema() {
 		type: 'object',
 		dict: {
 			themeId: { type: 'string', default: DEFAULT_CONFIG.themeId },
+			ambientTheme: { type: 'string', default: DEFAULT_CONFIG.ambientTheme },
+			stageDecorTheme: { type: 'string', default: DEFAULT_CONFIG.stageDecorTheme },
+			iconTheme: { type: 'string', default: DEFAULT_CONFIG.iconTheme },
+			paletteDepth: { type: 'number', default: DEFAULT_CONFIG.paletteDepth },
 			appearance: { type: 'string', default: DEFAULT_CONFIG.appearance },
 			contrast: { type: 'string', default: DEFAULT_CONFIG.contrast },
 			statsEnabled: { type: 'boolean', default: DEFAULT_CONFIG.statsEnabled },
@@ -1211,6 +1227,10 @@ function makeSettingsSchema() {
 		const ct = s.contrast === 'strong' ? 'strong' : DEFAULT_CONFIG.contrast;
 		return {
 			themeId: normalizeThemeId(s.themeId),
+			ambientTheme: normalizeMixSlotId(s.ambientTheme),
+			stageDecorTheme: normalizeMixSlotId(s.stageDecorTheme),
+			iconTheme: normalizeMixSlotId(s.iconTheme),
+			paletteDepth: normalizeRate(s.paletteDepth, DEFAULT_CONFIG.paletteDepth, 1.5, 0.1, 0.2),
 			appearance: ap,
 			contrast: ct,
 			statsEnabled: s.statsEnabled === void 0 ? DEFAULT_CONFIG.statsEnabled : Boolean(s.statsEnabled),
@@ -1462,6 +1482,10 @@ function mountWebStats(webCtx, getConnection, getSettings) {
 			const cfg = (scope && typeof scope.get === 'function' ? scope.get() : fallbackConfig) || fallbackConfig;
 			return {
 				themeId: normalizeThemeId(cfg.themeId),
+				ambientTheme: normalizeMixSlotId(cfg.ambientTheme),
+				stageDecorTheme: normalizeMixSlotId(cfg.stageDecorTheme),
+				iconTheme: normalizeMixSlotId(cfg.iconTheme),
+				paletteDepth: normalizeRate(cfg.paletteDepth, DEFAULT_CONFIG.paletteDepth, 1.5, 0.1, 0.2),
 				appearance: cfg.appearance === 'light' || cfg.appearance === 'dark' ? cfg.appearance : DEFAULT_CONFIG.appearance,
 				contrast: cfg.contrast === 'strong' ? 'strong' : DEFAULT_CONFIG.contrast,
 				statsEnabled: cfg.statsEnabled !== false,
@@ -2382,6 +2406,10 @@ function mountWebStats(webCtx, getConnection, getSettings) {
 					const current = getConfig();
 					const next = { ...current };
 					if (typeof parsed.themeId === 'string') { const rawTid = parsed.themeId.trim(); const mappedTid = LEGACY_THEME_ID_MAP[rawTid] || rawTid; if (ALLOWED_THEME_IDS.includes(mappedTid)) next.themeId = mappedTid; }
+					if (parsed.ambientTheme !== void 0) next.ambientTheme = normalizeMixSlotId(parsed.ambientTheme);
+					if (parsed.stageDecorTheme !== void 0) next.stageDecorTheme = normalizeMixSlotId(parsed.stageDecorTheme);
+					if (parsed.iconTheme !== void 0) next.iconTheme = normalizeMixSlotId(parsed.iconTheme);
+					if (parsed.paletteDepth !== void 0) next.paletteDepth = normalizeRate(parsed.paletteDepth, next.paletteDepth, 1.5, 0.1, 0.2);
 					if (parsed.appearance === 'light' || parsed.appearance === 'dark' || parsed.appearance === 'auto') next.appearance = parsed.appearance;
 					if (parsed.contrast === 'default' || parsed.contrast === 'strong') next.contrast = parsed.contrast;
 					if (typeof parsed.statsEnabled === 'boolean') next.statsEnabled = parsed.statsEnabled;

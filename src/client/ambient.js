@@ -283,8 +283,13 @@
   };
 
   let activeEngineDispose = null;
+  let captureSpecTarget = null;
 
   const mount = (api, spec) => {
+    if (captureSpecTarget) {
+      captureSpecTarget.spec = spec;
+      return () => {};
+    }
     if (!api || !api.IS_TOP_WINDOW || !document.body) return null;
     if (typeof activeEngineDispose === 'function') {
       try { activeEngineDispose(); } catch {}
@@ -302,6 +307,16 @@
     const isDirectorMode = Boolean(spec.sceneDirector && Array.isArray(spec.sceneDirector.actors) && spec.sceneDirector.actors.length > 0);
     const isParadeMode = !isDirectorMode && Array.isArray(spec.parade) && spec.parade.length > 0;
     const isCssAmbientMode = Boolean(spec.cssAmbient && typeof spec.cssAmbient.buildNodes === 'function');
+    const ambientCapable = isCssAmbientMode || (typeof spec.drawAmbient === 'function' && typeof spec.resetAmbient === 'function');
+    const dockCapable = Boolean(
+      spec && (
+        (spec.sceneDirector && typeof spec.sceneDirector === 'object') ||
+        (Array.isArray(spec.parade) && spec.parade.length > 0) ||
+        typeof spec.drawCustomDock === 'function' ||
+        typeof spec.drawEq === 'function' ||
+        typeof spec.resetEq === 'function'
+      )
+    );
     const EQ_H = isDirectorMode ? (spec.sceneDirector.height || spec.paradeHeight || 54) : (isParadeMode ? (spec.paradeHeight || 48) : (spec.eqHeight || 62));
     const GROUND_Y = (isDirectorMode || isParadeMode) ? (EQ_H - 5) : (EQ_H - 4);
     let consecutiveFrameErrors = 0;
@@ -309,7 +324,7 @@
     const EQ_GRACE_MS = 900;
 
     let cachedWantAmbient = true;
-    let cachedEqOn = true;
+    let cachedEqOn = dockCapable;
     let cachedActorsOn = true;
     let cachedWeatherOn = true;
     let cachedDensity = 2.5;
@@ -686,7 +701,7 @@
       if (disposed || document.hidden || rafId) return;
       if (Date.now() < switchPauseUntil) return;
       const needAmbient = !isCssAmbientMode && ((cachedWantAmbient && wsVisible) || ambientAlpha > 0.01);
-      const needEq = eqPool.size > 0;
+      const needEq = dockCapable && eqPool.size > 0;
       if (needAmbient || needEq) {
         lastTs = 0;
         rafId = requestAnimationFrame(frame);
@@ -1303,13 +1318,13 @@
           }
           const dSpd = spd * (0.76 + 0.24 * p._depth);
           if (hasStep) {
-            spec.stepAmbient(p, dSpd, tick);
+            spec.stepAmbient(p, dSpd, tick, w, h);
           } else {
             p.x += (p.vx + Math.sin(tick + p.phase) * 0.28) * dSpd;
             p.y += p.vy * dSpd;
             p.rot += (p.vrot || 0) * dSpd;
           }
-          const boundPad = Math.max(38, Math.ceil(32 * cachedScale));
+          const boundPad = Math.max(72, Math.ceil(32 * cachedScale));
           if (p.y > h + boundPad || p.x < -boundPad || p.x > w + boundPad) {
             spec.resetAmbient(p, w, h, false);
           }
@@ -1466,8 +1481,8 @@
       cachedLowSpec = Boolean(api.getSetting('lowSpecMode'));
       // DSH 没有官方节日全屏特效，不需要避让
       cachedHolidayYield = false;
-      cachedWantAmbient = api.getSetting('ambientFx') && !reduced;
-      cachedEqOn = api.getSetting('eqDock') && !reduced;
+      cachedWantAmbient = ambientCapable && api.getSetting('ambientFx') && !reduced;
+      cachedEqOn = dockCapable && api.getSetting('eqDock') && !reduced;
       cachedActorsOn = api.getSetting('stageActors') !== false;
       cachedWeatherOn = api.getSetting('stageWeather') !== false;
       cachedDensity = typeof api.getAmbientDensity === 'function' ? api.getAmbientDensity() : 2.5;
@@ -1530,7 +1545,7 @@
     };
 
     const syncPollTimer = () => {
-      const needPoll = !disposed && !document.hidden && (cachedWantAmbient || cachedEqOn || eqPool.size > 0 || ambientAlpha > 0.01);
+      const needPoll = !disposed && !document.hidden && (((cachedWantAmbient || cachedEqOn) && wsVisible) || eqPool.size > 0 || ambientAlpha > 0.01);
       if (needPoll && !pollTimer) {
         pollTimer = setInterval(sync, 2500);
       } else if (!needPoll && pollTimer) {
@@ -1562,6 +1577,7 @@
         if (disposed || document.hidden) return;
         if (ambientCanvas) syncAmbientRect();
         for (const [anchor, entry] of eqPool.entries()) positionEqEntry(anchor, entry);
+        if (!wsVisible && (cachedWantAmbient || cachedEqOn)) sync();
       }, 120);
     };
 
@@ -1589,6 +1605,11 @@
     const refreshFn = (opts) => {
       if (disposed) return;
       if (opts && opts.forceScene) { pendingForceScene = opts.forceScene; }
+      if (opts && opts.workspaceVisibleChanged) {
+        if (ambientCanvas) syncAmbientRect();
+        else if (isCssAmbientMode) ensureCssAmbientLayer();
+        else wsVisible = Boolean(getMainWorkspaceRect());
+      }
       if (opts && typeof spec.onRefreshOpts === 'function') { try { spec.onRefreshOpts(opts); } catch {} }
       if (opts && opts.conversationChanged) {
         clearEqPool();
@@ -1603,7 +1624,9 @@
           if (!disposed) {
             if (ambientCanvas) {
               syncAmbientRect();
-              particles = particles.map(() => spec.resetAmbient({}, wsW, wsH, true));
+              if (wsW > 0 && wsH > 0) {
+                particles = particles.map(() => spec.resetAmbient({}, wsW, wsH, true));
+              }
             }
             sync();
           }
@@ -1674,5 +1697,162 @@
     return disposeEngine;
   };
 
-  window.__ATK_AMBIENT_ENGINE__ = { mount, rrect, createAtlas };
+
+  const mountPair = (api, ambientFactory, stageFactory) => {
+    if (!api || !api.IS_TOP_WINDOW || !document.body) return null;
+    if (!ambientFactory && !stageFactory) {
+      if (typeof activeEngineDispose === 'function') {
+        try { activeEngineDispose(); } catch {}
+        activeEngineDispose = null;
+      }
+      return null;
+    }
+    if (ambientFactory && ambientFactory === stageFactory) {
+      return ambientFactory(api);
+    }
+    const captureOne = (factory) => {
+      if (typeof factory !== 'function') return null;
+      const box = { spec: null };
+      const prev = captureSpecTarget;
+      captureSpecTarget = box;
+      try {
+        factory(api);
+      } catch {
+      } finally {
+        captureSpecTarget = prev;
+      }
+      return box.spec;
+    };
+    const ambSpec = captureOne(ambientFactory);
+    const stgSpec = captureOne(stageFactory);
+    if (!ambSpec && !stgSpec) {
+      if (typeof activeEngineDispose === 'function') {
+        try { activeEngineDispose(); } catch {}
+        activeEngineDispose = null;
+      }
+      return null;
+    }
+    const combined = {};
+    if (ambSpec) {
+      combined.kind = ambSpec.kind || 'mixed';
+      if (ambSpec.baseAmbientCount !== undefined) combined.baseAmbientCount = ambSpec.baseAmbientCount;
+      if (typeof ambSpec.resetAmbient === 'function') combined.resetAmbient = ambSpec.resetAmbient;
+      if (typeof ambSpec.stepAmbient === 'function') combined.stepAmbient = ambSpec.stepAmbient;
+      if (typeof ambSpec.drawAmbient === 'function') combined.drawAmbient = ambSpec.drawAmbient;
+      if (ambSpec.cssAmbient) combined.cssAmbient = ambSpec.cssAmbient;
+    }
+    if (stgSpec) {
+      if (!combined.kind) combined.kind = stgSpec.kind || 'mixed';
+      const stageKeys = [
+        'sceneDirector', 'parade', 'paradeHeight', 'paradeSlots', 'paradePeriod',
+        'paradeSpacing', 'paradeSpeed', 'drawFootprint', 'footprintGap',
+        'eqHeight', 'baseEqCount', 'resetEq', 'drawEq', 'drawCustomDock'
+      ];
+      for (let i = 0; i < stageKeys.length; i += 1) {
+        const k = stageKeys[i];
+        if (stgSpec[k] !== undefined) combined[k] = stgSpec[k];
+      }
+    }
+    const hookSpecs = [];
+    if (ambSpec) hookSpecs.push(ambSpec);
+    if (stgSpec && stgSpec !== ambSpec) hookSpecs.push(stgSpec);
+    combined.onSyncExtra = (a) => {
+      for (let i = 0; i < hookSpecs.length; i += 1) {
+        if (typeof hookSpecs[i].onSyncExtra === 'function') { try { hookSpecs[i].onSyncExtra(a); } catch {} }
+      }
+    };
+    combined.onRefreshOpts = (o) => {
+      for (let i = 0; i < hookSpecs.length; i += 1) {
+        if (typeof hookSpecs[i].onRefreshOpts === 'function') { try { hookSpecs[i].onRefreshOpts(o); } catch {} }
+      }
+    };
+    combined.onDisposeExtra = () => {
+      for (let i = 0; i < hookSpecs.length; i += 1) {
+        if (typeof hookSpecs[i].onDisposeExtra === 'function') { try { hookSpecs[i].onDisposeExtra(); } catch {} }
+      }
+    };
+    return mount(api, combined);
+  };
+
+  /**
+   * 原生蓝鲸主题专属动效（DeepSeek 蓝鲸）：
+   * - 全屏氛围：清透深海微气泡缓缓上浮 + 柔蓝星芒微光，干净不遮字
+   * - 输入框顶边动态舞台：蓝海潮汐波纹 + 蓝鲸悠然巡游/跃水喷泉 + 伴游小鲸鱼
+   */
+  const createNativeWhaleExtras = (api) => {
+    // 原生深蓝仅保留纯净三层景深深海蓝气泡（无星光、无顶边舞台动效）
+    return mount(api, {
+      kind: 'native',
+      baseAmbientCount: 28,
+      resetAmbient: (n, w, h, randomY) => {
+        const safeW = (w && w > 0) ? w : 1200;
+        const safeH = (h && h > 0) ? h : 900;
+        const layer = Math.random() < 0.34 ? 0 : (Math.random() < 0.72 ? 1 : 2);
+        n._w = safeW;
+        n._h = safeH;
+        n.layer = layer;
+        n.x = 18 + Math.random() * Math.max(60, safeW - 36);
+        n.y = randomY ? Math.random() * safeH : (safeH + 14 + Math.random() * 48);
+        n.vx = (Math.random() - 0.5) * 0.22;
+        n.vy = -(0.38 + layer * 0.26 + Math.random() * 0.25);
+        n.phase = Math.random() * Math.PI * 2;
+        n.swayFreq = 0.7 + Math.random() * 0.7;
+        n.rot = 0;
+        n.vrot = 0;
+        n.r = layer === 0 ? (2.4 + Math.random() * 1.6) : layer === 1 ? (4.0 + Math.random() * 2.4) : (6.0 + Math.random() * 3.0);
+        n.size = n.r / 8;
+        n.alpha = layer === 0 ? 0.34 : layer === 1 ? 0.48 : 0.62;
+        return n;
+      },
+      stepAmbient: (p, dSpd, tick, w, h) => {
+        const curW = (w && w > 0) ? w : (p._w || 1200);
+        const curH = (h && h > 0) ? h : (p._h || 900);
+        if (p._h && p._h > 0 && Math.abs(curH - p._h) > 2) {
+          p.y = Math.max(-28, Math.min(curH + 40, (p.y / p._h) * curH));
+          p._h = curH;
+        } else if (!p._h) {
+          p._h = curH;
+        }
+        if (p._w && p._w > 0 && Math.abs(curW - p._w) > 2) {
+          p.x = Math.max(12, Math.min(curW - 12, (p.x / p._w) * curW));
+          p._w = curW;
+        } else if (!p._w) {
+          p._w = curW;
+        }
+        p.x += (p.vx + Math.sin(tick * (p.swayFreq || 1) + p.phase) * 0.36) * dSpd;
+        p.y += p.vy * dSpd;
+        if (p.y < -30) {
+          p.y = curH + 14 + Math.random() * 48;
+          p.x = 18 + Math.random() * Math.max(60, curW - 36);
+        }
+      },
+      drawAmbient: (ctx, p, dark) => {
+        const r = p.r || 4;
+        const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+        if (dark) {
+          g.addColorStop(0, 'rgba(219, 234, 254, 0.48)');
+          g.addColorStop(0.65, 'rgba(92, 124, 250, 0.18)');
+          g.addColorStop(1, 'rgba(59, 91, 219, 0.42)');
+        } else {
+          g.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
+          g.addColorStop(0.65, 'rgba(59, 91, 219, 0.14)');
+          g.addColorStop(1, 'rgba(30, 58, 138, 0.34)');
+        }
+        ctx.fillStyle = g;
+        ctx.strokeStyle = dark ? 'rgba(145, 167, 255, 0.62)' : 'rgba(30, 58, 138, 0.48)';
+        ctx.lineWidth = p.layer === 2 ? 1.05 : 0.85;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(-r * 0.34, -r * 0.34, Math.max(0.65, r * 0.24), 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+      },
+      stage: null
+    });
+  };
+
+  window.__ATK_AMBIENT_ENGINE__ = { mount, mountPair, createNativeWhaleExtras, rrect, createAtlas };
 })();

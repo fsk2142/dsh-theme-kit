@@ -71,7 +71,7 @@ var S = {
 			color: active ? 'var(--atk-accent, #EC4141)' : 'var(--dsw-alias-label-secondary)'
 		};
 	},
-	btn: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-overlay, #FFFFFF)', color: 'var(--dsw-alias-label-primary)', borderRadius: '8px', padding: '5px 10px', fontSize: '12px' },
+	btn: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.14))', background: 'var(--dsw-alias-bg-overlay, #FFFFFF)', color: 'var(--dsw-alias-label-primary)', borderRadius: '8px', padding: '5px 10px', fontSize: '12px' },
 	btnRed: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--atk-accent, #EC4141)', background: 'var(--atk-accent, #EC4141)', color: '#FFFFFF', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: '600' },
 	filterBar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)', marginBottom: '14px' },
 	filterChip: { display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', borderRadius: '999px', background: 'var(--atk-accent-soft, rgba(236,65,65,0.12))', color: 'var(--atk-accent, #EC4141)', fontWeight: '600', fontSize: '11.5px', cursor: 'pointer', border: 'none' },
@@ -254,17 +254,20 @@ function SegmentedControl(props) {
 function SidebarRhythmIcon(props) {
 	var size = (props && Number(props.size)) || 16;
 	var active = Boolean(props && props.active);
-	var themeState = react.useState(function () { return dtkActiveThemeId; });
-	var activeThemeId = themeState[0];
-	var setActiveThemeId = themeState[1];
+	var getCurIconSlotId = function () {
+		return (typeof dtkActiveIconThemeId === 'string' && dtkActiveIconThemeId) ? dtkActiveIconThemeId : dtkActiveThemeId;
+	};
+	var themeState = react.useState(getCurIconSlotId);
+	var activeIconId = themeState[0];
+	var setActiveIconId = themeState[1];
 	react.useEffect(function () {
-		var onTheme = function () { setActiveThemeId(dtkActiveThemeId); };
+		var onTheme = function () { setActiveIconId(getCurIconSlotId()); };
 		if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
 			window.addEventListener('dtk-theme-changed', onTheme);
 			return function () { window.removeEventListener('dtk-theme-changed', onTheme); };
 		}
 	}, []);
-	var activeTheme = typeof getDtkThemeById === 'function' ? getDtkThemeById(activeThemeId) : null;
+	var activeTheme = typeof getDtkThemeMetaById === 'function' ? getDtkThemeMetaById(activeIconId) : (typeof getDtkThemeById === 'function' ? getDtkThemeById(activeIconId) : null);
 	var rawSvg = (activeTheme && activeTheme.iconSvg) ? activeTheme.iconSvg : DTK_STATS_ICON_SVG;
 	var scopedRaw = typeof dtkScopeSvgIds === 'function' ? dtkScopeSvgIds(rawSvg, 'dtk_dash_' + size) : rawSvg;
 	var sizedSvg = scopedRaw
@@ -317,8 +320,9 @@ function downloadRhythmReportCard(summary) {
 		for (var hi = 0; hi < 24; hi++) if (hourlyTokens[hi] > maxH) maxH = hourlyTokens[hi];
 		var dateStamp = (summary && summary.todayKey) || new Date().toISOString().slice(0, 10);
 		var versionStr = (summary && summary.version) || PLUGIN_VERSION;
-		var activeTh = typeof getDtkThemeById === 'function' ? getDtkThemeById(dtkActiveThemeId) : null;
-		var rcAccent = (activeTh && activeTh.colors && (activeTh.colors.accentDark || activeTh.colors.accentLight)) || '#EC4141';
+		var rcSlotId = (typeof dtkActiveIconThemeId === 'string' && dtkActiveIconThemeId && dtkActiveIconThemeId !== 'none') ? dtkActiveIconThemeId : dtkActiveThemeId;
+		var activeTh = typeof getDtkThemeMetaById === 'function' ? getDtkThemeMetaById(rcSlotId) : (typeof getDtkThemeById === 'function' ? getDtkThemeById(rcSlotId) : null);
+		var rcAccent = (activeTh && activeTh.dark && activeTh.dark.accent) || (activeTh && activeTh.light && activeTh.light.accent) || '#5C7CFA';
 
 		var canvas = typeof document.createElement === 'function' ? document.createElement('canvas') : null;
 		var ctx2d = canvas && typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
@@ -1802,9 +1806,8 @@ function RhythmStatsSectionInner(props) {
 			className: 'dtk-btn-interactive',
 			style: Object.assign({}, S.btn, {
 				display: 'inline-flex', alignItems: 'center', gap: '5px',
-				borderColor: refreshing ? 'var(--atk-accent-ring, rgba(236,65,65,0.48))' : (refreshedDone ? 'var(--dtk-gold-border, rgba(184,112,20,0.42))' : undefined),
-				color: refreshing ? 'var(--atk-accent, #EC4141)' : (refreshedDone ? 'var(--dtk-gold, #B87014)' : S.btn.color)
-			}),
+				color: refreshing ? 'var(--atk-accent, #4D6BFE)' : (refreshedDone ? 'var(--dtk-gold, #B87014)' : S.btn.color)
+			}, refreshing ? { borderColor: 'var(--atk-accent-ring, rgba(77,107,254,0.48))' } : (refreshedDone ? { borderColor: 'var(--dtk-gold-border, rgba(184,112,20,0.42))' } : null)),
 			onClick: handleManualRefresh
 		},
 			refreshedDone ? null : react.createElement(RefreshSvg, { spin: refreshing }),
@@ -2204,7 +2207,7 @@ function apply(ctx) {
 			syncStreamingState(false);
 			if (typeof document !== 'undefined' && document.documentElement) {
 				var root = document.documentElement;
-				['data-dtk-id', 'data-dtk-mode', 'data-dtk-theme', 'data-dtk-ambient-fx', 'data-dtk-eq-dock', 'data-dtk-stage-actors', 'data-dtk-stage-weather', 'data-dtk-composer-decor', 'data-dtk-composer-top-art', 'data-dtk-composer-corner-art', 'data-dtk-sidebar-eq', 'data-dtk-sidebar-eq-anim', 'data-dtk-ws-vinyl', 'data-dtk-play-btn', 'data-dtk-play-btn-style', 'data-dtk-play-btn-pulse', 'data-dtk-low-spec', 'data-dtk-switching', 'data-dtk-window-hidden', 'data-dtk-composer-focused',].forEach(function (attr) {
+				['data-dtk-id', 'data-dtk-mode', 'data-dtk-theme', 'data-dtk-contrast', 'data-atk-contrast', 'data-dtk-ambient-theme', 'data-dtk-stage-theme', 'data-dtk-icon-theme', 'data-dtk-has-icon-theme', 'data-dtk-ambient-fx', 'data-dtk-eq-dock', 'data-dtk-stage-actors', 'data-dtk-stage-weather', 'data-dtk-composer-decor', 'data-dtk-composer-top-art', 'data-dtk-composer-corner-art', 'data-dtk-sidebar-eq', 'data-dtk-sidebar-eq-anim', 'data-dtk-ws-vinyl', 'data-dtk-play-btn', 'data-dtk-play-btn-style', 'data-dtk-play-btn-pulse', 'data-dtk-low-spec', 'data-dtk-switching', 'data-dtk-window-hidden', 'data-dtk-composer-focused'].forEach(function (attr) {
 					try { root.removeAttribute(attr); } catch (_) {}
 				});
 			}

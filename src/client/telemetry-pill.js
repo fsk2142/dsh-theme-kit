@@ -119,11 +119,11 @@ var PILL_VAL_STYLE = { fontFamily: 'var(--ds-font-family-code, monospace)', font
 function ComposerTelemetryPillInner(props) {
 	var t = (props && typeof props.t === 'function') ? props.t : function (k) { return LOCALE_ZH[k] || k; };
 	var sessionId = props && props.sessionId ? String(props.sessionId) : '';
-	var themeIdState = react.useState(function () { return dtkActiveThemeId; });
-	var activeThemeId = themeIdState[0];
-	var setActiveThemeId = themeIdState[1];
+	var themeIdState = react.useState(function () { return dtkActiveIconThemeId || dtkActiveThemeId; });
+	var activeIconId = themeIdState[0];
+	var setActiveIconId = themeIdState[1];
 	react.useEffect(function () {
-		var onTheme = function () { setActiveThemeId(dtkActiveThemeId); };
+		var onTheme = function () { setActiveIconId(dtkActiveIconThemeId || dtkActiveThemeId); };
 		if (typeof window !== 'undefined') window.addEventListener('dtk-theme-changed', onTheme);
 		return function () {
 			if (typeof window !== 'undefined') window.removeEventListener('dtk-theme-changed', onTheme);
@@ -413,7 +413,7 @@ function ComposerTelemetryPillInner(props) {
 					dangerouslySetInnerHTML: { __html: DTK_STATS_ICON_SVG.replace('width="16" height="16"', 'width="16" height="16"') }
 				}),
 				react.createElement('strong', { style: { fontSize: '13.5px', color: 'var(--dsw-alias-label-primary)' } }, t('popCurrentTurn')),
-				tel && tel.streaming ? react.createElement('span', { style: { padding: '1px 6px', borderRadius: '99px', fontSize: '10.5px', background: 'rgba(236,65,65,0.14)', color: 'var(--atk-accent, #EC4141)', fontWeight: '600' } }, t('popStreamingBadge')) : null
+				tel && tel.streaming ? react.createElement('span', { style: { padding: '1px 6px', borderRadius: '99px', fontSize: '10.5px', background: 'var(--atk-accent-soft, rgba(77,107,254,0.12))', color: 'var(--atk-accent, #4D6BFE)', fontWeight: '600' } }, t('popStreamingBadge')) : null
 			),
 			react.createElement('span', { style: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)', fontVariantNumeric: 'tabular-nums' } },
 				tel
@@ -436,9 +436,9 @@ function ComposerTelemetryPillInner(props) {
 				react.createElement('span', {
 					style: {
 						padding: '1px 8px', borderRadius: '6px', fontSize: '11.5px', fontWeight: '600',
-						border: '1px solid ' + ((tel && tel.turnCacheHitPercent >= 50) ? 'var(--dtk-gold-border, rgba(198,125,26,0.34))' : 'rgba(236,65,65,0.35)'),
+						border: '1px solid ' + ((tel && tel.turnCacheHitPercent >= 50) ? 'var(--dtk-gold-border, rgba(198,125,26,0.34))' : 'var(--atk-accent-ring, rgba(77,107,254,0.34))'),
 						background: (tel && tel.turnCacheHitPercent >= 50) ? 'var(--dtk-gold-soft, rgba(198,125,26,0.13))' : 'rgba(236,65,65,0.12)',
-						color: (tel && tel.turnCacheHitPercent >= 50) ? 'var(--dtk-gold, #C67D1A)' : 'var(--atk-accent, #EC4141)',
+						color: (tel && tel.turnCacheHitPercent >= 50) ? 'var(--dtk-gold, #C67D1A)' : 'var(--atk-accent, #4D6BFE)',
 						fontVariantNumeric: 'tabular-nums'
 					}
 				}, t('popCacheRate') + ' ' + (tel ? Number(tel.turnCacheHitPercent || 0).toFixed(2) : '0.00') + '%')
@@ -447,9 +447,9 @@ function ComposerTelemetryPillInner(props) {
 		react.createElement('div', { style: Object.assign({}, rowStyle, { marginBottom: '10px' }) },
 			react.createElement('span', { style: labelStyle }, t('popOutputRatio')),
 			react.createElement('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '11.5px', fontVariantNumeric: 'tabular-nums' } },
-				react.createElement('span', { style: { color: 'var(--atk-accent, #EC4141)', fontWeight: '600' } }, t('popReasoning') + ' ' + (tel ? tel.reasoningPercent : 0) + '%'),
+				react.createElement('span', { style: { color: 'var(--atk-accent, #4D6BFE)', fontWeight: '600' } }, t('popReasoning') + ' ' + (tel ? tel.reasoningPercent : 0) + '%'),
 				react.createElement('div', { style: { width: '92px', height: '7px', borderRadius: '99px', background: 'var(--dsw-alias-bg-layer-3, #EFEFF2)', overflow: 'hidden', display: 'flex' } },
-					tel && tel.reasoningPercent > 0 ? react.createElement('div', { style: { width: tel.reasoningPercent + '%', background: 'var(--atk-accent, #EC4141)' } }) : null,
+					tel && tel.reasoningPercent > 0 ? react.createElement('div', { style: { width: tel.reasoningPercent + '%', background: 'var(--atk-accent, #4D6BFE)' } }) : null,
 					react.createElement('div', { style: { width: (tel ? tel.contentPercent : 100) + '%', background: 'var(--dtk-gold, #D98A2B)' } })
 				),
 				react.createElement('span', { style: { color: 'var(--dtk-gold, #D98A2B)', fontWeight: '600' } }, t('popContent') + ' ' + (tel ? tel.contentPercent : 100) + '%')
@@ -461,7 +461,7 @@ function ComposerTelemetryPillInner(props) {
 		),
 		react.createElement('div', { style: rowStyle },
 			react.createElement('span', { style: labelStyle }, t('popCacheHit')),
-			react.createElement('span', { style: Object.assign({}, valStyle, { color: avgCache >= 50 ? 'var(--dtk-gold, #C67D1A)' : 'var(--atk-accent, #EC4141)' }) }, avgCache.toFixed(2) + '%')
+			react.createElement('span', { style: Object.assign({}, valStyle, { color: avgCache >= 50 ? 'var(--dtk-gold, #C67D1A)' : 'var(--atk-accent, #4D6BFE)' }) }, avgCache.toFixed(2) + '%')
 		),
 		react.createElement('div', { style: rowStyle },
 			react.createElement('span', { style: labelStyle }, t('popUncachedIn')),
@@ -478,7 +478,7 @@ function ComposerTelemetryPillInner(props) {
 		react.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', paddingTop: '8px', borderTop: '1px solid var(--dsw-alias-border-l1, #ECECEF)', fontSize: '12px', fontVariantNumeric: 'tabular-nums' } },
 			react.createElement('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px' } },
 				react.createElement('div', { className: 'dtk-playhead-bar', style: { width: '76px', height: '6px', borderRadius: '99px', background: 'var(--dsw-alias-bg-layer-3, #EFEFF2)', border: '1px solid var(--dsw-alias-border-l2)' } },
-					react.createElement('div', { style: { position: 'relative', height: '100%', width: Math.max(ctxTokens > 0 ? 6 : 0, ctxPct) + '%', background: 'linear-gradient(90deg, var(--atk-accent-deep, #C20C0C), var(--atk-accent, #EC4141))', borderRadius: '99px' } },
+					react.createElement('div', { style: { position: 'relative', height: '100%', width: Math.max(ctxTokens > 0 ? 6 : 0, ctxPct) + '%', background: 'linear-gradient(90deg, var(--atk-accent-deep, #3550D6), var(--atk-accent, #4D6BFE))', borderRadius: '99px' } },
 						ctxTokens > 0 ? react.createElement('span', { className: 'dtk-playhead-dot' }) : null
 					)
 				),
@@ -522,8 +522,8 @@ function ComposerTelemetryPillInner(props) {
 				var ringC = 52.78;
 				var ringPct = hasUsage ? (ctxTokens > 0 && ctxPct === 0 ? 2 : Math.max(0, Math.min(100, ctxPct))) : 0;
 				var ringOffset = Number((ringC * (1 - ringPct / 100)).toFixed(2));
-				var ringStroke = ctxPct >= 85 ? '#E03131' : 'var(--atk-accent, #EC4141)';
-				var activeTheme = typeof getDtkThemeById === 'function' ? getDtkThemeById(activeThemeId) : null;
+				var ringStroke = ctxPct >= 85 ? '#E03131' : 'var(--atk-accent, #4D6BFE)';
+				var activeTheme = typeof getDtkThemeMetaById === 'function' ? getDtkThemeMetaById(activeIconId) : (typeof getDtkThemeById === 'function' ? getDtkThemeById(activeIconId) : null);
 				var innerUri = (activeTheme && activeTheme.iconSvg && typeof dtkSvgRawDataUri === 'function')
 					? dtkSvgRawDataUri(activeTheme.iconSvg)
 					: '';
@@ -553,7 +553,7 @@ function ComposerTelemetryPillInner(props) {
 				);
 			})(),
 			hasUsage
-				? react.createElement('span', { style: { fontWeight: '600', color: 'var(--atk-accent, #EC4141)' } }, ctxPct + '%')
+				? react.createElement('span', { style: { fontWeight: '600', color: 'var(--atk-accent, #4D6BFE)' } }, ctxPct + '%')
 				: react.createElement('span', { style: { color: 'var(--dsw-alias-label-tertiary)' } }, waitingReady ? t('pillWaiting') : ''),
 			hasUsage && displaySpeed ? react.createElement('span', { className: 'dtk-capsule-sep' }, '·') : null,
 			hasUsage && displaySpeed ? react.createElement('span', null, Number(displaySpeed || 0).toFixed(0) + ' tok/s') : null,
