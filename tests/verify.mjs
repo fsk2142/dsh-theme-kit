@@ -31,7 +31,7 @@ const readme = readFileSync(join(root, 'README.md'), 'utf8');
 
 // 基础与约束检查：版本号必须与本次发布 tag 对齐
 assert.equal(pkg.name, 'dsh-theme-kit');
-assert.equal(pkg.version, '1.1.0', 'package.json version 应为 1.1.0');
+assert.equal(pkg.version, '1.1.1', 'package.json version 应为 1.1.1');
 assert.ok(existsSync(join(root, 'lib/index.js')));
 assert.ok(existsSync(join(root, 'lib/client.js')));
 assert.ok(existsSync(join(root, 'icon.svg')), '应包含插件图标 icon.svg');
@@ -2686,6 +2686,16 @@ assert.ok(!clientCode.includes('isMote') && clientCode.includes('Math.max(72, Ma
 			const hoverCr = hexContrastWithWhite(ntBase['--dsw-alias-button-primary-hover'][m]);
 			assert.ok(fillCr >= 3.5, `行为测试：native(${m},${c}) 主按钮填充对比度需 >= 3.5:1，实际 ${fillCr.toFixed(2)}:1`);
 			assert.ok(hoverCr >= 3.5, `行为测试：native(${m},${c}) 主按钮 hover 对比度需 >= 3.5:1，实际 ${hoverCr.toFixed(2)}:1`);
+		}
+	}
+
+	// 2b) native auto 在 100% / 默认对比度时也必须下发完整 DSW 调色板，不能回退到宿主原色。
+	// 只匹配无 !important 的普通声明（autoTokens 块），强制主题块带 !important，不会误通过。
+	const ntAuto100 = te.themeJsonToDshTokens(te.DTK_NATIVE_PALETTE_THEME, 'default', 1.0);
+	const nativeAuto100Css = te.buildDtkSharedCss(null, null, '', 'default', 1.0, 'native');
+	for (const m of ['light', 'dark']) {
+		for (const token of ['--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-label-caption', '--dsw-alias-button-primary-fill']) {
+			assert.ok(nativeAuto100Css.includes('  ' + token + ': ' + ntAuto100[token][m] + ';'), `行为测试：native auto 100% 必须包含 ${token}.${m} 普通声明`);
 		}
 	}
 

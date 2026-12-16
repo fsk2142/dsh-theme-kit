@@ -564,18 +564,18 @@ function buildDtkNativePolarityVarsCss(mode, strong, depth, iconMeta) {
 			: ('color-mix(in srgb, #F8FAFC ' + (100 - tintP - 2) + '%, #1E3A8A)');
 		lines.push(sel + ' body, ' + sel + ' #root { --dsw-alias-bg-base: ' + tintBg + '; --dsw-specific-sidebar-fill: ' + tintSide + '; }');
 	}
-	if (strong || d !== 1.0) {
-		var autoTokens = themeJsonToDshTokens(DTK_NATIVE_PALETTE_THEME, strong ? 'strong' : 'default', d);
-		var autoKeys = Object.keys(autoTokens);
-		var autoLines = [sel + ' body, ' + sel + ' #root {'];
-		for (var ai = 0; ai < autoKeys.length; ai++) {
-			var ak = autoKeys[ai];
-			var av = autoTokens[ak] && autoTokens[ak][mode];
-			if (av) autoLines.push('  ' + ak + ': ' + av + ';');
-		}
-		autoLines.push('}');
-		lines.push(autoLines.join('\n'));
+	// 始终下发完整的原生蓝鲸 DSW 令牌，100% / 默认对比度也不例外；
+	// 否则 auto 模式在 100% 会回退到宿主原色，拖动滑块离开 100% 才突然变色。
+	var autoTokens = themeJsonToDshTokens(DTK_NATIVE_PALETTE_THEME, strong ? 'strong' : 'default', d);
+	var autoKeys = Object.keys(autoTokens);
+	var autoLines = [sel + ' body, ' + sel + ' #root {'];
+	for (var ai = 0; ai < autoKeys.length; ai++) {
+		var ak = autoKeys[ai];
+		var av = autoTokens[ak] && autoTokens[ak][mode];
+		if (av) autoLines.push('  ' + ak + ': ' + av + ';');
 	}
+	autoLines.push('}');
+	lines.push(autoLines.join('\n'));
 	return lines.join('\n');
 }
 
