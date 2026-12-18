@@ -62,25 +62,25 @@ var S = {
 	metaBadge: { fontSize: '11.5px', padding: '2px 10px', borderRadius: '999px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-tertiary)', fontVariantNumeric: 'tabular-nums' },
 	desc: { margin: '0 0 14px', fontSize: '12.5px', color: 'var(--dsw-alias-label-tertiary)' },
 	ctrlRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '12px' },
-	segBox: { display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '3px', borderRadius: '9px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)' },
+	segBox: { display: 'inline-flex', alignItems: 'center', gap: '2px', padding: '3px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)' },
 	segItem: function (active) {
 		return {
-			font: 'inherit', cursor: 'pointer', border: active ? '1px solid var(--atk-accent-ring, rgba(236,65,65,0.45))' : '1px solid transparent',
-			borderRadius: '7px', padding: '4px 10px', fontSize: '12px', fontWeight: active ? '600' : '400',
+			font: 'inherit', cursor: 'pointer', border: active ? '1px solid var(--atk-accent-ring, rgba(21,87,176,0.42))' : '1px solid transparent',
+			borderRadius: '6px', padding: '4px 10px', fontSize: '12px', fontWeight: active ? '600' : '400',
 			background: active ? 'var(--dsw-alias-bg-overlay, #FFFFFF)' : 'transparent',
-			color: active ? 'var(--atk-accent, #EC4141)' : 'var(--dsw-alias-label-secondary)'
+			color: active ? 'var(--atk-accent, #1557B0)' : 'var(--dsw-alias-label-secondary)'
 		};
 	},
 	btn: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.14))', background: 'var(--dsw-alias-bg-overlay, #FFFFFF)', color: 'var(--dsw-alias-label-primary)', borderRadius: '8px', padding: '5px 10px', fontSize: '12px' },
-	btnRed: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--atk-accent, #EC4141)', background: 'var(--atk-accent, #EC4141)', color: '#FFFFFF', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: '600' },
-	filterBar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '10px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)', marginBottom: '14px' },
-	filterChip: { display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', borderRadius: '999px', background: 'var(--atk-accent-soft, rgba(236,65,65,0.12))', color: 'var(--atk-accent, #EC4141)', fontWeight: '600', fontSize: '11.5px', cursor: 'pointer', border: 'none' },
+	btnRed: { font: 'inherit', cursor: 'pointer', border: '1px solid var(--atk-accent, #1557B0)', background: 'var(--atk-accent, #1557B0)', color: '#FFFFFF', borderRadius: '8px', padding: '5px 10px', fontSize: '12px', fontWeight: '600' },
+	filterBar: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)', marginBottom: '14px' },
+	filterChip: { display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '2px 8px', borderRadius: '999px', background: 'var(--atk-accent-soft, rgba(21,87,176,0.12))', color: 'var(--atk-accent-link, var(--atk-accent, #1557B0))', fontWeight: '600', fontSize: '11.5px', cursor: 'pointer', border: 'none' },
 	kpiGrid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', marginBottom: '14px' },
-	kpiCard: { position: 'relative', border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '11px', padding: '13px 15px', background: 'var(--dsw-alias-card-fill)' },
+	kpiCard: { position: 'relative', border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '12px', padding: '13px 15px', background: 'var(--dsw-alias-card-fill)' },
 	hoverTip: {
 		position: 'absolute', zIndex: 90, pointerEvents: 'none',
-		padding: '10px 13px', borderRadius: '11px',
-		border: '1px solid var(--atk-accent-ring, rgba(236,65,65,0.28))',
+		padding: '10px 13px', borderRadius: '10px',
+		border: '1px solid var(--atk-accent-ring, rgba(21,87,176,0.28))',
 		background: 'var(--dsw-alias-bg-overlay, #FFFFFF)',
 		boxShadow: '0 10px 28px rgba(0,0,0,0.16)',
 		color: 'var(--dsw-alias-label-primary)',
@@ -90,7 +90,7 @@ var S = {
 	kpiLabel: { fontSize: '12px', color: 'var(--dsw-alias-label-tertiary)', marginBottom: '6px' },
 	kpiVal: { fontSize: '24px', fontWeight: '700', lineHeight: '1.2', fontVariantNumeric: 'tabular-nums', color: 'var(--dsw-alias-label-primary)', marginBottom: '6px' },
 	kpiSub: { fontSize: '11.5px', color: 'var(--dsw-alias-label-tertiary)', lineHeight: '1.45', fontVariantNumeric: 'tabular-nums' },
-	cardBox: { border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '11px', padding: '14px 16px', background: 'var(--dsw-alias-card-fill)', marginBottom: '14px' },
+	cardBox: { border: '1px solid var(--dsw-alias-border-l2)', borderRadius: '12px', padding: '14px 16px', background: 'var(--dsw-alias-card-fill)', marginBottom: '14px' },
 	cardHead: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '10px', marginBottom: '4px' },
 	cardTitle: { margin: 0, fontSize: '14px', fontWeight: '700', color: 'var(--dsw-alias-label-primary)' },
 	cardSub: { margin: '0 0 12px', fontSize: '11.5px', color: 'var(--dsw-alias-label-tertiary)' }
@@ -214,14 +214,14 @@ function SegmentedControl(props) {
 				left: '0px',
 				width: ind.width + 'px',
 				transform: 'translate3d(' + ind.left + 'px, 0, 0)',
-				borderRadius: '7px',
+				borderRadius: '6px',
 				boxSizing: 'border-box',
-				border: '1px solid var(--atk-accent-ring, rgba(236,65,65,0.45))',
+				border: '1px solid var(--atk-accent-ring, rgba(21,87,176,0.42))',
 				background: 'var(--dsw-alias-bg-overlay, #FFFFFF)',
-				boxShadow: '0 2px 6px var(--atk-accent-soft, rgba(236,65,65,0.14)), 0 1px 2px rgba(0, 0, 0, 0.05)',
+				boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
 				pointerEvents: 'none',
-				willChange: 'transform, width',
-				transition: ind.animated ? 'transform 0.28s cubic-bezier(0.32, 0.72, 0, 1), width 0.28s cubic-bezier(0.32, 0.72, 0, 1)' : 'none',
+				willChange: 'transform',
+				transition: ind.animated ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)' : 'none',
 				zIndex: 0
 			}
 		}) : null,
@@ -231,9 +231,9 @@ function SegmentedControl(props) {
 				? {
 					position: 'relative', zIndex: 1, font: 'inherit', boxSizing: 'border-box',
 					cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.55 : 1, whiteSpace: 'nowrap',
-					border: '1px solid transparent', borderRadius: '7px', padding: '4px 10px',
+					border: '1px solid transparent', borderRadius: '6px', padding: '4px 10px',
 					fontSize: '12px', fontWeight: active ? '600' : '400', background: 'transparent',
-					color: active ? 'var(--atk-accent, #EC4141)' : 'var(--dsw-alias-label-secondary)'
+					color: active ? 'var(--atk-accent-link, var(--atk-accent, #1557B0))' : 'var(--dsw-alias-label-secondary)'
 				}
 				: Object.assign({}, S.segItem(active), { boxSizing: 'border-box', whiteSpace: 'nowrap', cursor: isDisabled ? 'not-allowed' : 'pointer', opacity: isDisabled ? 0.55 : 1 });
 			return react.createElement('button', {
@@ -971,19 +971,21 @@ function DtkDatePicker(props) {
 	return react.createElement('span', { ref: wrapRef, style: { position: 'relative', display: 'inline-block' } },
 		react.createElement('button', {
 			type: 'button',
+			className: 'dtk-btn-interactive',
+			'aria-expanded': open,
 			disabled: disabled,
 			onClick: function () { if (!disabled) setOpen(!open); },
 			style: {
 				display: 'inline-flex', alignItems: 'center', gap: '5px',
-				padding: '3px 8px', borderRadius: '7px',
-				border: open ? '1px solid var(--atk-accent, rgba(236,65,65,0.55))' : (value ? '1px solid var(--atk-accent-ring, rgba(236,65,65,0.34))' : '1px solid var(--dsw-alias-border-l2, #D8CFD3)'),
+				padding: '3px 8px', borderRadius: '6px',
+				border: open ? '1px solid var(--atk-accent, rgba(21,87,176,0.55))' : (value ? '1px solid var(--atk-accent-ring, rgba(21,87,176,0.34))' : '1px solid var(--dsw-alias-border-l2, #D8CFD3)'),
 				background: 'var(--dsw-alias-card-fill, #FCFBFB)',
 				color: value ? 'var(--dsw-alias-label-primary)' : 'var(--dsw-alias-label-tertiary)',
 				fontSize: '11.5px', fontWeight: value ? '600' : '400',
 				fontVariantNumeric: 'tabular-nums',
 				cursor: disabled ? 'not-allowed' : 'pointer',
 				opacity: disabled ? 0.5 : 1,
-				boxShadow: open ? '0 0 0 2px var(--atk-accent-soft, rgba(236,65,65,0.14))' : 'none',
+				boxShadow: open ? '0 0 0 2px var(--atk-accent-soft, rgba(21,87,176,0.14))' : 'none',
 				transition: 'border-color 0.14s ease, box-shadow 0.14s ease'
 			}
 		}, calIcon, react.createElement('span', null, value || props.placeholder || 'YYYY-MM-DD')),
@@ -991,9 +993,9 @@ function DtkDatePicker(props) {
 			className: 'dtk-hover-tip',
 			style: {
 				position: 'absolute', left: 0, top: 'calc(100% + 6px)', zIndex: 85,
-				width: '248px', padding: '10px 11px', borderRadius: '12px',
+				width: '248px', padding: '10px 11px', borderRadius: '10px',
 				background: 'var(--dsw-alias-bg-overlay, #FCFBFB)',
-				border: '1px solid var(--atk-accent-ring, rgba(236,65,65,0.30))',
+				border: '1px solid var(--atk-accent-ring, rgba(21,87,176,0.30))',
 				boxShadow: '0 12px 30px rgba(0,0,0,0.16)',
 				color: 'var(--dsw-alias-label-primary)',
 				userSelect: 'none'
@@ -1001,19 +1003,19 @@ function DtkDatePicker(props) {
 		},
 			react.createElement('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' } },
 				react.createElement('button', {
-					type: 'button', disabled: !canPrev, onClick: function () { if (canPrev) shiftMonth(-1); },
-					style: { width: '24px', height: '24px', borderRadius: '6px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-primary)', cursor: canPrev ? 'pointer' : 'not-allowed', opacity: canPrev ? 1 : 0.35, fontSize: '10px' }
-				}, '◀'),
-				react.createElement('span', { style: { fontSize: '12.5px', fontWeight: '700', color: 'var(--dsw-alias-label-primary)' } }, monthTitle),
+					type: 'button', className: 'dtk-cfg-step-btn', disabled: !canPrev, 'aria-label': 'Previous month', onClick: function () { if (canPrev) shiftMonth(-1); },
+					style: { cursor: canPrev ? 'pointer' : 'not-allowed', opacity: canPrev ? 1 : 0.35 }
+				}, react.createElement('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, react.createElement('polyline', { points: '15 18 9 12 15 6' }))),
+				react.createElement('span', { style: { fontSize: '12.5px', fontWeight: '700', color: 'var(--dsw-alias-label-primary)', fontVariantNumeric: 'tabular-nums' } }, monthTitle),
 				react.createElement('button', {
-					type: 'button', disabled: !canNext, onClick: function () { if (canNext) shiftMonth(1); },
-					style: { width: '24px', height: '24px', borderRadius: '6px', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-primary)', cursor: canNext ? 'pointer' : 'not-allowed', opacity: canNext ? 1 : 0.35, fontSize: '10px' }
-				}, '▶')
+					type: 'button', className: 'dtk-cfg-step-btn', disabled: !canNext, 'aria-label': 'Next month', onClick: function () { if (canNext) shiftMonth(1); },
+					style: { cursor: canNext ? 'pointer' : 'not-allowed', opacity: canNext ? 1 : 0.35 }
+				}, react.createElement('svg', { width: 12, height: 12, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', style: { display: 'block' } }, react.createElement('polyline', { points: '9 18 15 12 9 6' })))
 			),
-			react.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px', marginBottom: '4px', textAlign: 'center', fontSize: '10.5px', color: 'var(--dsw-alias-label-tertiary)' } },
+			react.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px', marginBottom: '4px', textAlign: 'center', fontSize: '10.5px', color: 'var(--dsw-alias-label-tertiary)' } },
 				wdHeaders.map(function (wd, idx) { return react.createElement('span', { key: idx }, wd); })
 			),
-			react.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '2px' } },
+			react.createElement('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '2px' } },
 				cells.map(function (dStr, idx) {
 					if (!dStr) return react.createElement('span', { key: 'e-' + idx });
 					var outOfBounds = Boolean((minDate && dStr < minDate) || (maxDate && dStr > maxDate));
@@ -1024,6 +1026,7 @@ function DtkDatePicker(props) {
 					return react.createElement('button', {
 						key: dStr,
 						type: 'button',
+						className: 'dtk-btn-interactive',
 						disabled: outOfBounds,
 						onMouseEnter: function () { setHovDay(dStr); },
 						onMouseLeave: function () { setHovDay(''); },
@@ -1033,16 +1036,16 @@ function DtkDatePicker(props) {
 							setOpen(false);
 						},
 						style: {
-							height: '28px', borderRadius: '7px', padding: 0,
+							height: '28px', borderRadius: '6px', padding: 0,
 							fontSize: '11.5px', fontWeight: (isSel || isToday) ? '700' : '500',
 							fontVariantNumeric: 'tabular-nums',
-							border: isToday && !isSel ? '1px solid var(--atk-accent, rgba(236,65,65,0.55))' : '1px solid transparent',
-							background: isSel ? 'var(--atk-accent, #EC4141)' : (isInRange ? 'var(--atk-accent-soft, rgba(236,65,65,0.14))' : (isHov ? 'var(--atk-accent-soft, rgba(236,65,65,0.10))' : 'transparent')),
-							color: isSel ? '#FFFFFF' : (isInRange ? 'var(--atk-accent, #EC4141)' : 'var(--dsw-alias-label-primary)'),
+							border: isToday && !isSel ? '1px solid var(--atk-accent, rgba(21,87,176,0.55))' : '1px solid transparent',
+							background: isSel ? 'var(--atk-accent, #1557B0)' : (isInRange ? 'var(--atk-accent-soft, rgba(21,87,176,0.14))' : (isHov ? 'var(--atk-accent-soft, rgba(21,87,176,0.10))' : 'transparent')),
+							color: isSel ? '#FFFFFF' : (isInRange ? 'var(--atk-accent-link, var(--atk-accent, #1557B0))' : 'var(--dsw-alias-label-primary)'),
 							opacity: outOfBounds ? 0.26 : 1,
 							cursor: outOfBounds ? 'not-allowed' : 'pointer',
-							boxShadow: isSel ? '0 2px 6px var(--atk-accent-ring, rgba(236,65,65,0.32))' : 'none',
-							transition: 'background 0.12s ease, color 0.12s ease'
+							boxShadow: isSel ? '0 2px 6px var(--atk-accent-ring, rgba(21,87,176,0.32))' : 'none',
+							transition: 'background-color 0.12s ease, color 0.12s ease'
 						}
 					}, Number(dStr.slice(8)));
 				})
@@ -1050,14 +1053,16 @@ function DtkDatePicker(props) {
 			react.createElement('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', paddingTop: '7px', borderTop: '1px solid var(--dsw-alias-border-l1)' } },
 				react.createElement('button', {
 					type: 'button',
+					className: 'dtk-btn-interactive',
 					onClick: function () { if (typeof props.onChange === 'function') props.onChange(''); setOpen(false); },
-					style: { border: 'none', background: 'transparent', color: 'var(--dsw-alias-label-tertiary)', fontSize: '11.5px', cursor: 'pointer', padding: '2px 4px' }
+					style: { border: 'none', borderRadius: '6px', background: 'transparent', color: 'var(--dsw-alias-label-tertiary)', fontSize: '11.5px', cursor: 'pointer', padding: '2px 6px' }
 				}, t('dateClear')),
 				react.createElement('button', {
 					type: 'button',
+					className: 'dtk-btn-interactive',
 					disabled: !canPickToday,
 					onClick: function () { if (canPickToday && typeof props.onChange === 'function') { props.onChange(todayStr); setOpen(false); } },
-					style: { border: 'none', background: 'transparent', color: 'var(--atk-accent, #EC4141)', fontSize: '11.5px', fontWeight: '600', cursor: canPickToday ? 'pointer' : 'not-allowed', opacity: canPickToday ? 1 : 0.35, padding: '2px 4px' }
+					style: { border: 'none', borderRadius: '6px', background: 'transparent', color: 'var(--atk-accent-link, var(--atk-accent, #1557B0))', fontSize: '11.5px', fontWeight: '600', cursor: canPickToday ? 'pointer' : 'not-allowed', opacity: canPickToday ? 1 : 0.35, padding: '2px 6px' }
 				}, t('dateToday'))
 			)
 		) : null
@@ -1714,8 +1719,22 @@ function RhythmStatsSectionInner(props) {
 
 	if (t === void 0) return null;
 
-	if (err && !data) return react.createElement('div', { style: S.root }, header, react.createElement('p', { role: 'status', 'aria-live': 'polite', style: { color: 'var(--atk-accent, #EC4141)', fontSize: '13px' } }, t('error') + ': ' + err));
-	if (!data) return react.createElement('div', { style: S.root }, header, react.createElement('p', { style: S.desc }, t('loading')));
+	if (err && !data) return react.createElement('div', { style: S.root }, header, react.createElement('p', { role: 'status', 'aria-live': 'polite', style: { color: 'var(--atk-accent, #1557B0)', fontSize: '13px' } }, t('error') + ': ' + err));
+	if (!data) return react.createElement('div', { style: S.root, role: 'status', 'aria-label': t('loading') }, header,
+		react.createElement('div', { style: S.kpiGrid },
+			[0, 1, 2, 3].map(function (i) {
+				return react.createElement('div', { key: 'sk-' + i, style: Object.assign({}, S.kpiCard, { display: 'flex', flexDirection: 'column', gap: '8px' }) },
+					react.createElement('div', { className: 'dtk-skel-block', style: { width: '42%', height: '12px' } }),
+					react.createElement('div', { className: 'dtk-skel-block', style: { width: '58%', height: '24px' } }),
+					react.createElement('div', { className: 'dtk-skel-block', style: { width: '76%', height: '11px' } })
+				);
+			})
+		),
+		react.createElement('div', { style: S.cardBox },
+			react.createElement('div', { className: 'dtk-skel-block', style: { width: '28%', height: '14px', marginBottom: '12px' } }),
+			react.createElement('div', { className: 'dtk-skel-block', style: { width: '100%', height: '112px' } })
+		)
+	);
 	if (data.enabled === false) {
 		return react.createElement('div', { style: S.root }, header,
 			react.createElement('div', { style: S.ctrlRow },
@@ -1805,16 +1824,19 @@ function RhythmStatsSectionInner(props) {
 			disabled: refreshing,
 			className: 'dtk-btn-interactive',
 			style: Object.assign({}, S.btn, {
-				display: 'inline-flex', alignItems: 'center', gap: '5px',
-				color: refreshing ? 'var(--atk-accent, #4D6BFE)' : (refreshedDone ? 'var(--dtk-gold, #B87014)' : S.btn.color)
-			}, refreshing ? { borderColor: 'var(--atk-accent-ring, rgba(77,107,254,0.48))' } : (refreshedDone ? { borderColor: 'var(--dtk-gold-border, rgba(184,112,20,0.42))' } : null)),
+				minWidth: '78px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '5px',
+				cursor: refreshing ? 'wait' : 'pointer',
+				color: refreshing ? 'var(--atk-accent-link, var(--atk-accent, #1557B0))' : (refreshedDone ? 'var(--dtk-gold, #B87014)' : S.btn.color)
+			}, refreshing ? { borderColor: 'var(--atk-accent-ring, rgba(21,87,176,0.48))' } : (refreshedDone ? { borderColor: 'var(--dtk-gold-border, rgba(184,112,20,0.42))' } : null)),
 			onClick: handleManualRefresh
 		},
 			refreshedDone ? null : react.createElement(RefreshSvg, { spin: refreshing }),
 			refreshing ? t('refreshing') : (refreshedDone ? ('✓ ' + t('refreshed')) : t('refresh'))
 		),
-		react.createElement('button', { style: S.btn, onClick: function () { downloadCsv(activeDaily); } }, t('exportCsv')),
+		react.createElement('button', { type: 'button', className: 'dtk-btn-interactive', style: S.btn, onClick: function () { downloadCsv(activeDaily); } }, t('exportCsv')),
 		react.createElement('button', {
+			type: 'button',
+			className: 'dtk-btn-interactive',
 			style: S.btnRed,
 			onClick: function () {
 				downloadRhythmReportCard({

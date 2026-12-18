@@ -31,7 +31,7 @@ const readme = readFileSync(join(root, 'README.md'), 'utf8');
 
 // 基础与约束检查：版本号必须与本次发布 tag 对齐
 assert.equal(pkg.name, 'dsh-theme-kit');
-assert.equal(pkg.version, '1.1.1', 'package.json version 应为 1.1.1');
+assert.equal(pkg.version, '1.1.2', 'package.json version 应为 1.1.2');
 assert.ok(existsSync(join(root, 'lib/index.js')));
 assert.ok(existsSync(join(root, 'lib/client.js')));
 assert.ok(existsSync(join(root, 'icon.svg')), '应包含插件图标 icon.svg');
@@ -814,7 +814,7 @@ assert.ok(!clientCode.includes('[data-dtk-play-btn].dtk-settle-pulse'), '禁止�
 assert.ok(clientCode.includes('button[data-dtk-play-btn="play"].dtk-settle-pulse'), '完成脉冲 CSS 必须限定到播放/停止按钮');
 assert.ok(clientCode.includes('stageActors') && clientCode.includes('stageWeather'), '客户端应包含舞台动物与舞台天气独立开关');
 assert.ok(!clientCode.includes('dtk-top-accent-bar') && clientCode.includes('data-dtk-streaming="1"'), '已彻底移除顶部装饰红条，保留流式频谱与黑胶加速规则');
-assert.ok(clientCode.includes('width: 520px') && clientCode.includes('max-width: min(100%, calc(100vw - 24px))'), '底栏胶囊与弹卡应固定 520px 等宽，防止 token 数值变化导致宽度抖动与错位');
+assert.ok(clientCode.includes('width: 520px') && clientCode.includes('max-width: 100%') && !clientCode.includes('100vw'), '底栏胶囊与弹卡应固定 520px 等宽且禁用 100vw，防止 token 数值变化导致宽度抖动与横向溢出');
 assert.ok(clientCode.includes('border-radius: 0 0 14px 14px') && clientCode.includes('justify-content: center') && clientCode.includes('data-dtk-composer-focused="1"] [data-composer-seat] .dtk-capsule-pill'), '底栏胶囊应保持紧凑居中并在聚焦输入时同步变红，42 根频谱条居中发散');
 assert.ok(clientCode.includes('.dtk-dock-wrap { position: relative; z-index: 50;') && clientCode.includes('z-index: 60;'), '胶囊容器需建立高于氛围/巡游/输入框装饰的叠层，弹卡不被装饰框盖住');
 assert.ok(clientCode.includes('workspaceIconOpenSvg') && clientCode.includes('workspaceIconClosedSvg'), '工作区图标应支持每个主题独立的展开/折叠 SVG 图标');

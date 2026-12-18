@@ -311,8 +311,18 @@ function ComposerTelemetryPillInner(props) {
 					setPinned(false);
 				}
 			};
+			var onDocKeyDown = function (e) {
+				if (e && e.key === 'Escape') {
+					setPinned(false);
+					setHovered(false);
+				}
+			};
 			document.addEventListener('click', onDocClick);
-			cleanups.push(function () { document.removeEventListener('click', onDocClick); });
+			document.addEventListener('keydown', onDocKeyDown);
+			cleanups.push(function () {
+				document.removeEventListener('click', onDocClick);
+				document.removeEventListener('keydown', onDocKeyDown);
+			});
 		}
 		if (!pinned && !hovered) {
 			setPopPos(null);
@@ -510,6 +520,8 @@ function ComposerTelemetryPillInner(props) {
 		react.createElement('button', {
 			type: 'button',
 			className: 'dtk-capsule-pill',
+			'aria-expanded': showPop,
+			'aria-haspopup': 'dialog',
 			title: t('pillTitle') + (hasUsage && ctxPct >= 85 ? t('pillDiscFullHint') : ''),
 			onClick: function (e) {
 				e.stopPropagation();

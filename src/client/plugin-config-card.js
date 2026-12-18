@@ -245,7 +245,7 @@ function PluginBundleConfigCardInner(props) {
 			style: {
 				cursor: busy ? 'wait' : (isDisabled ? 'not-allowed' : 'pointer'),
 				opacity: dis ? 0.55 : 1,
-				background: on ? 'var(--atk-accent, #1E3A8A)' : 'var(--dtk-switch-off-bg, #CBD5E1)'
+				background: on ? 'var(--atk-accent, #1557B0)' : 'var(--dtk-switch-off-bg, #CBD5E1)'
 			}
 		},
 			react.createElement('span', {
@@ -261,7 +261,7 @@ function PluginBundleConfigCardInner(props) {
 			react.createElement('span', {
 				'aria-hidden': 'true',
 				className: 'dtk-ios-switch-knob',
-				style: { transform: on ? 'translateX(16px)' : 'translateX(0px)' }
+				style: { '--dtk-knob-x': on ? '16px' : '0px', transform: on ? 'translateX(16px)' : 'translateX(0px)' }
 			})
 		);
 	};
@@ -295,8 +295,8 @@ function PluginBundleConfigCardInner(props) {
 		id: 'native',
 		name: t('cfgNativeWhaleName') !== 'cfgNativeWhaleName' ? t('cfgNativeWhaleName') : t('themeNative'),
 		description: t('cfgNativeWhaleDesc') !== 'cfgNativeWhaleDesc' ? t('cfgNativeWhaleDesc') : t('themeNativeDesc'),
-		light: { accent: '#1E3A8A', accentLink: '#1E3A8A' },
-		dark: { accent: '#5C7CFA', accentLink: '#91A7FF' },
+		light: { accent: '#2578EB', accentLink: '#2578EB' },
+		dark: { accent: '#3B82F6', accentLink: '#8AB8FF' },
 		iconSvg: (typeof DTK_NATIVE_THEME_META === 'object' && DTK_NATIVE_THEME_META && DTK_NATIVE_THEME_META.iconSvg) ? DTK_NATIVE_THEME_META.iconSvg : ''
 	};
 	var themesList = (Array.isArray(DTK_THEMES) ? DTK_THEMES : []).concat([nativeCardMeta]);
@@ -444,7 +444,7 @@ function PluginBundleConfigCardInner(props) {
 				react.createElement('span', {
 					style: {
 						minWidth: '42px', textAlign: 'right', fontSize: '12px', fontWeight: '700',
-						fontVariantNumeric: 'tabular-nums', color: 'var(--atk-accent-link, var(--atk-accent, #1E3A8A))'
+						fontVariantNumeric: 'tabular-nums', color: 'var(--atk-accent-link, var(--atk-accent, #1557B0))'
 					}
 				}, fmt(cur))
 			)
@@ -455,9 +455,9 @@ function PluginBundleConfigCardInner(props) {
 		return {
 			padding: '3px 10px', borderRadius: '999px', fontSize: '11px', fontWeight: '600',
 			cursor: busy ? 'wait' : 'pointer',
-			border: active ? '1px solid var(--atk-accent, #1E3A8A)' : '1px solid var(--dsw-alias-border-l2)',
-			background: active ? 'var(--atk-accent-soft, rgba(30, 58, 138, 0.12))' : 'var(--dsw-alias-bg-layer-2)',
-			color: active ? 'var(--atk-accent-link, var(--atk-accent, #1E3A8A))' : 'var(--dsw-alias-label-secondary)'
+			border: active ? '1px solid var(--atk-accent, #1557B0)' : '1px solid var(--dsw-alias-border-l2)',
+			background: active ? 'var(--atk-accent-soft, rgba(21, 87, 176, 0.12))' : 'var(--dsw-alias-bg-layer-2)',
+			color: active ? 'var(--atk-accent-link, var(--atk-accent, #1557B0))' : 'var(--dsw-alias-label-secondary)'
 		};
 	};
 
@@ -561,11 +561,11 @@ function PluginBundleConfigCardInner(props) {
 			themesList.map(function (th) {
 				var active = (cfg.themeId || 'crimson-vinyl') === th.id;
 				var cardBorderAccent = isDarkMode
-					? ((th.dark && (th.dark.accent || th.dark.accentLink)) || '#748FFC')
-					: ((th.light && th.light.accent) || '#1E3A8A');
+					? ((th.dark && (th.dark.accent || th.dark.accentLink)) || '#74ACFA')
+					: ((th.light && th.light.accent) || '#1557B0');
 				var cardTitleAccent = isDarkMode
-					? 'color-mix(in srgb, ' + ((th.dark && (th.dark.accentLink || th.dark.accentHover || th.dark.accent)) || '#91A7FF') + ' 58%, #FFFFFF)'
-					: ((th.light && th.light.accent) || '#1E3A8A');
+					? 'color-mix(in srgb, ' + ((th.dark && (th.dark.accentLink || th.dark.accentHover || th.dark.accent)) || '#8AB4F8') + ' 58%, #FFFFFF)'
+					: ((th.light && th.light.accent) || '#1557B0');
 				return react.createElement('button', {
 					key: th.id,
 					type: 'button',
@@ -580,9 +580,9 @@ function PluginBundleConfigCardInner(props) {
 					'data-active': active ? '1' : '0',
 					style: {
 						display: 'flex', alignItems: 'center', gap: '9px', textAlign: 'left',
-						padding: '9px 11px', borderRadius: '10px', cursor: 'pointer',
+						padding: '9px 11px', borderRadius: '8px', cursor: 'pointer',
 						border: active ? ('1.5px solid ' + cardBorderAccent) : '1px solid var(--dsw-alias-border-l2, rgba(15, 23, 42, 0.12))',
-						background: active ? 'var(--atk-accent-soft, rgba(30, 58, 138, 0.10))' : 'var(--dsw-alias-bg-layer-2, rgba(15, 23, 42, 0.02))',
+						background: active ? 'var(--atk-accent-soft, rgba(21, 87, 176, 0.10))' : 'var(--dsw-alias-bg-layer-2, rgba(15, 23, 42, 0.02))',
 						color: 'var(--dsw-alias-label-primary)'
 					}
 				},
@@ -610,10 +610,10 @@ function PluginBundleConfigCardInner(props) {
 			role: 'status',
 			'aria-live': 'polite',
 			style: {
-				padding: '8px 12px', borderRadius: '10px', fontSize: '12px',
-				color: 'var(--atk-accent-link, var(--atk-accent, #1E3A8A))',
-				background: 'color-mix(in srgb, var(--atk-accent, #1E3A8A) 10%, transparent)',
-				border: '1px solid color-mix(in srgb, var(--atk-accent, #1E3A8A) 28%, transparent)'
+				padding: '8px 12px', borderRadius: '8px', fontSize: '12px',
+				color: 'var(--atk-accent-link, var(--atk-accent, #1557B0))',
+				background: 'color-mix(in srgb, var(--atk-accent, #1557B0) 10%, transparent)',
+				border: '1px solid color-mix(in srgb, var(--atk-accent, #1557B0) 28%, transparent)'
 			}
 		}, saveErr) : null,
 
@@ -798,17 +798,18 @@ function PluginBundleConfigCardInner(props) {
 				react.createElement('div', { className: 'dtk-cfg-row', key: 'versionRow' },
 					react.createElement('div', null,
 						react.createElement('div', { style: { fontWeight: '600', fontSize: '12.5px' } }, t('cfgVersionLabel') + ' · v' + PLUGIN_VERSION),
-						react.createElement('div', { style: { fontSize: '11.5px', color: (upd && upd.hasUpdate) ? 'var(--atk-accent-link, var(--atk-accent, #1E3A8A))' : 'var(--dsw-alias-label-tertiary)', marginTop: '2px' } },
+						react.createElement('div', { style: { fontSize: '11.5px', color: (upd && upd.hasUpdate) ? 'var(--atk-accent-link, var(--atk-accent, #1557B0))' : 'var(--dsw-alias-label-tertiary)', marginTop: '2px' } },
 							updBusy ? t('updateChecking') : (upd && upd.hasUpdate ? fmtTpl(t('updateBanner'), { latest: upd.latestVersion, current: upd.currentVersion }) : t('updateLatest'))
 						)
 					),
 					react.createElement('div', { style: { display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' } },
 						react.createElement('button', {
 							type: 'button',
+							disabled: updBusy,
 							className: 'dtk-btn-interactive',
-							onClick: function () { checkUpd(true); },
-							style: { padding: '5px 11px', borderRadius: '8px', fontSize: '12px', cursor: 'pointer', border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-secondary)' }
-						}, t('checkUpdate')),
+							onClick: function () { if (!updBusy) checkUpd(true); },
+							style: { minWidth: '82px', padding: '5px 11px', borderRadius: '8px', fontSize: '12px', cursor: updBusy ? 'wait' : 'pointer', opacity: updBusy ? 0.65 : 1, border: '1px solid var(--dsw-alias-border-l2)', background: 'var(--dsw-alias-bg-layer-2)', color: 'var(--dsw-alias-label-secondary)' }
+						}, updBusy ? t('updateChecking') : t('checkUpdate')),
 						curUrl ? react.createElement('button', {
 							type: 'button',
 							className: 'dtk-btn-interactive',

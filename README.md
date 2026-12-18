@@ -30,4 +30,4 @@ node tests/verify.mjs
 - `lib/client.js`：DSH 浏览器端预构建产物，包含主题引擎、氛围引擎、DOM 增强、遥测胶囊、设置卡与统计看板。
 - `src/client/generated-themes.js`：由主题 JSON/CSS/JS 自动生成，请勿手动修改。
 
-当前版本：`1.1.1`。
+当前版本：`1.1.2`。

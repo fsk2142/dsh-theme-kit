@@ -1116,9 +1116,9 @@ const drawComposerCornerCanvas = (canvas, W, H, themeId, polarity, lowSpec) => {
       };
       ctx.save();
       const cg = ctx.createLinearGradient(W - 120, 0, W, 80);
-      cg.addColorStop(0, d ? '#91A7FF' : '#3B5BDB');
-      cg.addColorStop(0.55, d ? '#5C7CFA' : '#1E40AF');
-      cg.addColorStop(1, d ? '#4263EB' : '#172554');
+      cg.addColorStop(0, d ? '#93C5FD' : '#60A5FA');
+      cg.addColorStop(0.55, d ? '#60A5FA' : '#3B82F6');
+      cg.addColorStop(1, d ? '#3B82F6' : '#2578EB');
       ctx.strokeStyle = cg;
       ctx.globalAlpha = d ? 0.30 : 0.32;
       drawCoralBranch(W - 104, -1, Math.PI * 0.56, 10.0, 3);
@@ -1132,7 +1132,7 @@ const drawComposerCornerCanvas = (canvas, W, H, themeId, polarity, lowSpec) => {
       drawCoralBranch(-1, H - 10, -Math.PI * 0.14, 11.5, 3);
       drawCoralBranch(14, H + 1,  -Math.PI * 0.38, 10.0, 3);
       ctx.restore();
-      cdDrawStippleCorners(ctx, W, H, 518, Math.round(95 * dotScale), d ? '#748FFC' : '#1E3A8A', d ? '#BAC8FF' : '#3B5BDB', d);
+      cdDrawStippleCorners(ctx, W, H, 518, Math.round(95 * dotScale), d ? '#8AB8FF' : '#2578EB', d ? '#B8D7FE' : '#60A5FA', d);
     } else if (themeId === 'snow-sled') {
       drawCornerGlow(W, 0, 148, d ? '124,181,249' : '157,199,245', d ? 0.28 : 0.36);
       drawCornerGlow(0, H, 92, d ? '124,181,249' : '157,199,245', d ? 0.22 : 0.28);
